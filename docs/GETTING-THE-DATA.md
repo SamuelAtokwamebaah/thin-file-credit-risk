@@ -35,16 +35,22 @@ pip install kaggle==2.2.4
 kaggle competitions download -c home-credit-default-risk -p data/raw
 ```
 
-Then unzip into the same directory, so that `data/raw/application_train.csv`
-exists:
+Then extract the four files the project uses, leaving the zip in place:
 
 ```
 cd data/raw
-tar -xf home-credit-default-risk.zip
+tar -xf home-credit-default-risk.zip application_train.csv application_test.csv bureau.csv HomeCredit_columns_description.csv
 ```
 
 `tar` ships with Windows 11 and handles zip files, so there is nothing else to
-install.
+install. Keep the zip: the optional files come out of it later without a second
+download.
+
+Then convert once to Parquet, which everything downstream reads:
+
+```
+python src/to_parquet.py
+```
 
 **If you would rather not use the CLI**, the same files download from
 <https://www.kaggle.com/c/home-credit-default-risk/data> with the Download All
@@ -58,9 +64,10 @@ sizes and row counts as its first output.
 
 Two constraints on this machine, both measured rather than assumed:
 
-- **Disk.** 25 GB free. The data needs about 3.4 GB while the zip and the
-  extracted files both exist, and you can delete the zip afterwards. This fits,
-  but the drive is 89% full, so it is worth knowing.
+- **Disk.** About 27 GB free. The pipeline extracts only the four files it
+  uses, roughly 350 MB, and **keeps the 689 MB zip** so the optional files can
+  be added later without downloading 688 MB again. Total cost on disk is a
+  little over 1 GB.
 - **Memory.** 15.7 GB installed, and only about 2.4 GB free when I measured it,
   because Word and a browser were open. `application_train.csv` loaded naively
   with `pd.read_csv` takes roughly 1.5 to 2 GB, which would be uncomfortably
