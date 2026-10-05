@@ -15,6 +15,12 @@ data/processed/
 models/
 reports/figures/*.png
 reports/figures/*.svg
+reports/*.npy
+
+# Published results in reports/ are tracked, even though *.csv is ignored
+# below for data. A result table is not data: it is the finding, and the
+# documents link to it.
+!reports/*.csv
 docs/index.html
 *.db
 *.duckdb

@@ -126,11 +126,16 @@ predictors available and they are already patchy for everybody.
 
 ## Two decisions, both yours
 
-**1. The secondary thin-file threshold.** I set it at 2 or fewer bureau records,
-the bottom quartile of those with any, covering 41.2% of the book. The
-alternative is 1 or fewer, at 27.8%. The looser cut is a stronger robustness
+**1. The secondary thin-file threshold. DECIDED: 2 or fewer bureau records**,
+the bottom quartile of those with any, covering 37.6% of the training book. The
+alternative was 1 or fewer, at 26.0%. The looser cut is the stronger robustness
 test because it dilutes the cohort more; if the finding survives it, it is not
-an artefact of where the line sits. My recommendation is to keep 2.
+an artefact of where the line sits.
+
+*(An earlier draft of this section said 41.2% and 27.8%. Those came from the
+distribution over all of `bureau.csv`, which includes applicants belonging to
+`application_test`. Measured against `application_train`, where the model is
+actually fitted, the figures are 37.6% and 26.0%.)*
 
 **2. Whether to add the optional files later.** `previous_application`,
 `bureau_balance`, `POS_CASH_balance`, `installments_payments` and

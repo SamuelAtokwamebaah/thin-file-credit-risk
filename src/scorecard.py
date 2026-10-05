@@ -1,0 +1,169 @@
+"""Phase 3: the champion model, an explainable scorecard.
+
+Logistic regression over weight-of-evidence bands. See src/woe.py for what
+weight of evidence and information value are and why a bank still uses them.
+
+The order of operations is the part that matters:
+
+  1. bin on TRAIN only
+  2. rank variables by information value, drop the ones that carry nothing
+  3. drop one of every pair that says the same thing, keeping the stronger
+  4. fit
+  5. measure on TEST, which no step above has seen
+
+    python src/scorecard.py
+"""
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import woe  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PROCESSED = ROOT / "data" / "processed"
+REPORTS = ROOT / "reports"
+
+SEED = 42
+IV_FLOOR = 0.02          # below this a variable is conventionally useless
+IV_CEILING = 0.50        # above this, suspect leakage and look before trusting
+CORR_MAX = 0.80          # two bands this alike are one variable wearing two hats
+
+# the grouping variables for Phase 6. They must never become features: a model
+# told who is thin-file cannot then be asked whether it treats them differently.
+NOT_FEATURES = ["SK_ID_CURR", "TARGET", "N_BUREAU",
+                "THIN_FILE", "THIN_FILE_SECONDARY"]
+
+
+def ks_statistic(y: np.ndarray, p: np.ndarray) -> float:
+    """The widest gap between the two cumulative distributions."""
+    order = np.argsort(p)
+    y = np.asarray(y)[order]
+    good = np.cumsum(1 - y) / max((1 - y).sum(), 1)
+    bad = np.cumsum(y) / max(y.sum(), 1)
+    return float(np.max(np.abs(good - bad)))
+
+
+def main() -> int:
+    if not (PROCESSED / "train.parquet").exists():
+        print("Run src/prepare.py first.")
+        return 1
+
+    train = pd.read_parquet(PROCESSED / "train.parquet")
+    test = pd.read_parquet(PROCESSED / "test.parquet")
+    y_tr, y_te = train["TARGET"], test["TARGET"]
+    X_tr = train.drop(columns=NOT_FEATURES)
+    X_te = test.drop(columns=NOT_FEATURES)
+
+    print(f"  binning {X_tr.shape[1]} columns on train only ...")
+    binnings = woe.fit_all(X_tr, y_tr)
+    iv = woe.iv_summary(binnings)
+
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    iv.to_csv(REPORTS / "information_value.csv", index=False)
+
+    print("\n  --- strongest 15 by information value ---")
+    top = iv.head(15).copy()
+    top["iv"] = top["iv"].round(4)
+    print(top.to_string(index=False))
+
+    suspicious = iv[iv["iv"] >= IV_CEILING]
+    if len(suspicious):
+        print(f"\n  !! {len(suspicious)} variable(s) above IV {IV_CEILING}, "
+              f"inspect before trusting:")
+        print(suspicious.to_string(index=False))
+
+    kept = iv[(iv["iv"] >= IV_FLOOR) & (iv["iv"] < IV_CEILING)]["column"].tolist()
+    print(f"\n  {len(kept)} of {len(iv)} variables clear IV {IV_FLOOR} "
+          f"(and sit below {IV_CEILING})")
+
+    # transform to weight of evidence
+    W_tr = pd.DataFrame({c: binnings[c].to_woe(X_tr[c]) for c in kept})
+    W_te = pd.DataFrame({c: binnings[c].to_woe(X_te[c]) for c in kept})
+
+    # two variables that move together are one variable counted twice, which
+    # makes the fitted weights unreadable. Keep the stronger of each pair.
+    corr = W_tr.corr().abs()
+    rank = {c: i for i, c in enumerate(kept)}          # kept is IV-ordered
+    drop: set[str] = set()
+    for i, a in enumerate(kept):
+        if a in drop:
+            continue
+        for b in kept[i + 1:]:
+            if b not in drop and corr.loc[a, b] > CORR_MAX:
+                drop.add(b if rank[b] > rank[a] else a)
+    features = [c for c in kept if c not in drop]
+    print(f"  {len(drop)} dropped for correlation above {CORR_MAX}, "
+          f"{len(features)} features remain")
+
+    # Weight of evidence is built so that higher means safer, so every weight in
+    # a model predicting default should be negative. A positive one means the
+    # model is using that variable against its own univariate relationship,
+    # which happens when two variables share information the correlation filter
+    # did not catch. Such a model cannot be explained to a credit committee,
+    # which is the only reason to prefer a scorecard in the first place.
+    #
+    # So: fit, drop the worst offender, refit, until every weight behaves. A
+    # flipped variable is by definition one whose information something else
+    # already carries, so this usually costs very little discrimination.
+    model = LogisticRegression(max_iter=2000, random_state=SEED)
+    dropped_for_sign = []
+    while True:
+        model.fit(W_tr[features], y_tr)
+        coefs = pd.Series(model.coef_[0], index=features)
+        flipped = coefs[coefs > 0]
+        if flipped.empty or len(features) <= 2:
+            break
+        worst = flipped.idxmax()
+        dropped_for_sign.append((worst, float(flipped.max())))
+        features = [c for c in features if c != worst]
+
+    if dropped_for_sign:
+        print()
+        print(f"  --- {len(dropped_for_sign)} dropped for a backwards weight ---")
+        for name, coef in dropped_for_sign:
+            print(f"  {name:<34}{coef:>+8.4f}")
+        print(f"  {len(features)} features remain, all weights negative")
+    else:
+        print()
+        print("  no backwards weights; nothing dropped")
+
+    p_tr = model.predict_proba(W_tr[features])[:, 1]
+    p_te = model.predict_proba(W_te[features])[:, 1]
+
+    out = {
+        "features": features,
+        "n_features": len(features),
+        "dropped_for_sign": [n for n, _ in dropped_for_sign],
+        "train": {"auc": roc_auc_score(y_tr, p_tr), "ks": ks_statistic(y_tr, p_tr)},
+        "test": {"auc": roc_auc_score(y_te, p_te), "ks": ks_statistic(y_te, p_te)},
+    }
+    for part in ("train", "test"):
+        out[part]["gini"] = 2 * out[part]["auc"] - 1
+
+    print("\n  --- scorecard ---")
+    print(f"  {'':<8}{'AUC':>8}{'Gini':>8}{'KS':>8}")
+    for part in ("train", "test"):
+        m = out[part]
+        print(f"  {part:<8}{m['auc']:>8.4f}{m['gini']:>8.4f}{m['ks']:>8.4f}")
+
+    (REPORTS / "scorecard_metrics.json").write_text(
+        json.dumps(out, indent=2), encoding="utf-8")
+    np.save(REPORTS / "scorecard_test_pred.npy", p_te)
+
+    print("\n  --- the ten heaviest weights ---")
+    w = pd.DataFrame({"feature": features, "coef": model.coef_[0]})
+    w["abs"] = w["coef"].abs()
+    print(w.sort_values("abs", ascending=False).head(10)
+          .drop(columns="abs").round(4).to_string(index=False))
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

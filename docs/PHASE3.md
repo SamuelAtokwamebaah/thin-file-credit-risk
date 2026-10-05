@@ -1,0 +1,148 @@
+# Phase 3 — The champion model, an explainable scorecard
+
+**State: fitted and measured. One known defect, described below, is yours to
+decide about.**
+
+```
+python src/prepare.py      # treatments, cohort flags, the split
+python src/scorecard.py    # binning, IV, selection, fit
+```
+
+---
+
+## The two ideas, in plain language
+
+**Weight of evidence.** Take a variable, chop it into bands, and for each band
+ask what share of all the good borrowers landed there and what share of all the
+bad ones did. Weight of evidence is the log of one divided by the other. A band
+holding 10% of the goods and 5% of the bads scores ln(2) = +0.69 and is safer
+than average. Equal shares score 0 and tell you nothing.
+
+Here "good" means `TARGET = 0`, the borrower who repaid, so **positive means
+safer**. Some textbooks use the opposite sign.
+
+Three consequences, and they are why banks still do this:
+
+- The model stops seeing "income = 4,200" and starts seeing "the band where
+  goods outnumber bads two to one". An income of 117,000,000 simply lands in the
+  top band instead of dragging the fit.
+- **Missing is a band.** Not imputed, not dropped. Given what Phase 2 found
+  about `EXT_SOURCE_3`, that property is the reason this method was chosen.
+- You can read the result. A score is the sum of the bands an applicant landed
+  in, so you can say exactly which bands moved them.
+
+**Information value** is one number per variable saying how strongly its bands
+separate good from bad: the sum over bands of (share of goods minus share of
+bads) times weight of evidence. It decides what to keep. The conventional
+reading is below 0.02 useless, to 0.1 weak, to 0.3 medium, to 0.5 strong, and
+**above 0.5 suspicious** rather than excellent, because a single variable that
+separates almost perfectly usually means something leaked.
+
+## `EXT_SOURCE_3`, binned, as a worked example
+
+| band | rows | % | default rate | WoE | IV |
+|---|---|---|---|---|---|
+| (missing) | 48,662 | 19.8% | 9.37% | -0.163 | 0.006 |
+| b0 (lowest) | 19,878 | 8.1% | 19.82% | -1.035 | 0.132 |
+| b1 | 19,804 | 8.1% | 12.77% | -0.511 | 0.026 |
+| b2 | 20,013 | 8.1% | 9.40% | -0.167 | 0.002 |
+| b3 | 19,755 | 8.0% | 8.02% | +0.007 | 0.000 |
+| b5 | 19,710 | 8.0% | 5.28% | +0.455 | 0.014 |
+| b7 | 20,604 | 8.4% | 4.17% | +0.702 | 0.031 |
+| b9 (highest) | 19,662 | 8.0% | 3.21% | +0.972 | 0.051 |
+
+**IV 0.326, "strong", and perfectly monotonic from b0 to b9.** Default risk
+falls steadily as the score rises, which is what a well-behaved variable looks
+like and is a check on the method as much as on the variable.
+
+Note where the missing band sits: 9.37%, worse than average, between b1 and b2.
+Missingness is not noise here. It carries risk information of its own, and
+imputing it would have destroyed that.
+
+## Information value across all 121 columns
+
+| | IV | strength |
+|---|---|---|
+| `EXT_SOURCE_3` | 0.3262 | strong |
+| `EXT_SOURCE_2` | 0.3057 | strong |
+| `EXT_SOURCE_1` | 0.1185 | medium |
+| `DAYS_EMPLOYED` | 0.1139 | medium |
+| `AMT_GOODS_PRICE` | 0.0922 | weak |
+| `DAYS_BIRTH` | 0.0843 | weak |
+| `OCCUPATION_TYPE` | 0.0806 | weak |
+
+Full ranking in [reports/information_value.csv](../reports/information_value.csv).
+
+**The two external scores are the top two by a wide margin**, and the third is
+fourth only because it is missing for 56% of everybody. That confirms Phase 2's
+reason for caring: the model's strongest inputs are exactly the ones unavailable
+to thin-file applicants.
+
+**Nothing scored above 0.5**, so no leakage was flagged.
+
+Selection: 54 of 120 variables cleared IV 0.02. Of those, 28 were dropped for
+correlating above 0.80 with a stronger variable, since two variables that move
+together are one variable counted twice and make the weights unreadable. **26
+features remain.**
+
+## How it performs
+
+| | AUC | Gini | KS |
+|---|---|---|---|
+| train | 0.7422 | 0.4843 | 0.3614 |
+| **test** | **0.7435** | **0.4870** | **0.3604** |
+
+Test scores marginally *above* train, so there is no overfitting to speak of.
+That is what 26 banded features and a regularised fit should look like.
+
+For context, the competition's winning scores were around 0.80, using all seven
+tables and large ensembles. This uses one table and a model you can read.
+**That comparison is from memory and must be checked against the public
+leaderboard at Phase 11 before it appears in the README.**
+
+## The defect: five sign flips
+
+Five of the 26 fitted weights point the wrong way:
+
+| feature | coefficient |
+|---|---|
+| `FLAG_EMP_PHONE` | +0.704 |
+| `AMT_CREDIT` | +0.188 |
+| `DAYS_BIRTH` | +0.130 |
+| `REG_CITY_NOT_WORK_CITY` | +0.098 |
+| `REGION_POPULATION_RELATIVE` | +0.062 |
+
+Weight of evidence is built so that higher means safer, so every coefficient in
+a model predicting default should be negative. A positive one means the model is
+using that variable in the opposite direction to its own univariate
+relationship, which happens when variables share information the correlation
+filter did not catch.
+
+**This matters because it breaks the thing the scorecard is for.** You cannot
+tell a credit committee that older applicants are safer, point at the bands
+showing exactly that, and then show them a model that scores age the other way.
+
+The standard remedy is to drop the flipped variable, refit, and repeat until all
+weights are negative. It usually costs very little discrimination, because a
+flipped variable is by definition one whose information another variable already
+carries.
+
+`FLAG_EMP_PHONE` at +0.70 is the serious one. The other four are small enough to
+be noise.
+
+---
+
+## Decision for you
+
+**DECIDED: fixed.** `src/scorecard.py` now fits, drops the worst offending
+variable, and refits until every weight is negative. Five rounds were needed,
+dropping `FLAG_EMP_PHONE`, `DAYS_BIRTH`, `AMT_CREDIT`, `REG_CITY_NOT_WORK_CITY`
+and `REGION_POPULATION_RELATIVE`, leaving **21 features, all weights negative**.
+
+The cost was 0.0011 of test AUC, from 0.7446 to 0.7435. That is the expected
+result rather than a lucky one: a variable whose weight flips is by definition
+one whose information another variable already carries, so removing it takes
+little with it. The figures in the table above are the corrected model.
+
+**Next:** Phase 4, LightGBM on the same split and the same seed, compared
+fairly.
