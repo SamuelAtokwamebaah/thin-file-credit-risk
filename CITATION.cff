@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "thin-file-credit-risk: does a credit model misjudge borrowers with little credit history?"
+message: "If you use this code or method, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Baah
+    given-names: Samuel Ato Kwame
+    affiliation: "Independent researcher, Accra, Ghana"
+    email: samatohobbs@gmail.com
+    orcid: "https://orcid.org/0009-0002-8773-7525"
+abstract: >-
+  An explainable credit scorecard and a gradient-boosting challenger, built on the Home Credit
+  Default Risk dataset, and used to ask a narrower question than the competition did: among
+  borrowers a lender already approved, does the model judge those with thin credit bureau files
+  differently from those with thick ones? Discrimination, calibration and false positive rate are
+  reported separately for the two groups, with and without the external credit scores, and the
+  reject-inference limit is stated rather than worked around. The data is real but anonymised and
+  not Ghanaian.
+keywords:
+  - credit risk
+  - probability of default
+  - credit scorecard
+  - weight of evidence
+  - model calibration
+  - financial inclusion
+  - thin file
+  - reproducible research
+license: MIT

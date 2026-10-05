@@ -1,0 +1,45 @@
+# thin-file-credit-risk
+
+**Among borrowers a lender approved, does a credit model systematically misjudge
+those with thin credit files, and what does it honestly miss?**
+
+> **Status: Phase 1 of 11. Scaffold only.** No data has been downloaded, no model
+> has been fitted, and this repository contains no finding of any kind. The
+> question above is a question, not a result. [PHASES.md](PHASES.md) sets out what
+> each phase produces and what has to be true before the next one starts.
+
+---
+
+## What this is
+
+Part of a portfolio asking why Ghanaian financial institutions fail, and how it
+could be caught sooner. The other repositories look backwards, at institutions
+that already failed or at fraud inside a book that already exists. This one
+looks forward, at a borrower, before the lending decision is made.
+
+It is the one piece of the set that is predictive rather than descriptive.
+
+## The data, and what it does not let me claim
+
+The analysis runs on **Home Credit Default Risk**, a Kaggle competition dataset.
+Home Credit lends to people with little or no formal credit history, which makes
+it the closest public match to the borrowers this portfolio is otherwise about.
+
+**The data is real but anonymised, and it is not Ghanaian.** What transfers is
+the method and the shape of the question. What does not transfer is any number:
+a default rate, a cutoff or an expected loss computed here says nothing about a
+Ghanaian loan book, and nothing in this repository will claim that it does.
+
+There is a second limit, and it is the sharper one. This dataset records only
+applicants who were **approved**. The outcome of a refused application does not
+exist in it and cannot be recovered. So this project can ask whether approved
+thin-file borrowers are judged differently from approved thick-file ones. It
+cannot ask who was wrongly refused, which is the question financial inclusion
+most wants answered.
+
+Obtaining the data is described in [docs/GETTING-THE-DATA.md](docs/GETTING-THE-DATA.md).
+It is not committed here and it is not redistributable.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

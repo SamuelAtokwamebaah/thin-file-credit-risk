@@ -1,0 +1,24 @@
+# Pinned to the versions this project is built and verified against.
+# Verified on Python 3.13.15, Windows 11.
+
+# --- Core ---
+numpy==2.5.2
+pandas==2.3.3
+scipy==1.18.1
+
+# --- Data audit. DuckDB runs the SQL checks directly over CSV and Parquet,
+# --- so the audit is real SQL rather than pandas wearing a SQL costume.
+duckdb==1.5.6
+pyarrow==25.0.1
+
+# --- Models. The scorecard is scikit-learn's logistic regression over
+# --- weight-of-evidence bins computed in src/woe.py; the challenger is LightGBM.
+scikit-learn==1.9.0
+lightgbm==4.7.0
+
+# --- Figures ---
+matplotlib==3.11.1
+
+# --- Data acquisition only. Not needed to run the analysis once the files are
+# --- in data/raw/. Install it if you want to fetch them from the command line.
+# kaggle==2.2.4
