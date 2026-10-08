@@ -23,6 +23,8 @@ import time
 
 import duckdb
 
+from artefacts import confirm
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 INTERIM = ROOT / "data" / "interim"
@@ -50,6 +52,7 @@ def main() -> int:
             f"sample_size=-1)) TO '{dst.as_posix()}' "
             f"(FORMAT PARQUET, COMPRESSION ZSTD)"
         )
+        confirm(dst, expect_under=INTERIM)
         rows, cols = con.execute(
             f"SELECT count(*), count(*) FROM read_parquet('{dst.as_posix()}')"
         ).fetchone()[0], len(

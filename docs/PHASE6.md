@@ -1,7 +1,6 @@
 # Phase 6 — The inclusion test
 
-**State: two of three sub-tests complete. The third is a scope decision for you,
-at the bottom.**
+**State: complete. All three sub-tests run.**
 
 ```
 python src/inclusion.py

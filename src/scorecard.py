@@ -25,6 +25,7 @@ from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import woe  # noqa: E402
+from artefacts import confirm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
@@ -191,6 +192,7 @@ def main() -> int:
     with open(MODELS / name, "wb") as fh:
         pickle.dump({"binnings": binnings, "features": features,
                      "model": model, "seed": SEED}, fh)
+    confirm(MODELS / name, expect_under=MODELS)
     print(f"\n  saved models/{name} ({len(features)} features)")
 
     return 0

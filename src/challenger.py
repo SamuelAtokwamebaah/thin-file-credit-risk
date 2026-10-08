@@ -31,6 +31,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from artefacts import confirm  # noqa: E402
 from scorecard import NOT_FEATURES, ks_statistic  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -134,6 +135,7 @@ def main() -> int:
     MODELS.mkdir(parents=True, exist_ok=True)
     model.save_model(str(MODELS / "challenger.txt"),
                      num_iteration=model.best_iteration)
+    confirm(MODELS / "challenger.txt", expect_under=MODELS)
     print(f"  saved models/challenger.txt")
 
     imp = pd.DataFrame({

@@ -35,8 +35,13 @@ renaming the loop variable.
 
 **5. Exit codes masked by a pipe.** Every background run was piped into `tail`,
 and a pipeline reports the status of its last command. A Python crash produced
-"exit code 0" and a summary line that looked like success. Runs now capture the
-real status.
+"exit code 0" and a summary line that looked like success.
+
+This one is only **partly** fixed. Runs now capture the real status, but that is
+a change in how the scripts are invoked, not in the repository. Nothing here
+stops it recurring. The artefact guard above is the durable half of the fix: a
+masked exit code no longer matters as much if the script itself refuses to claim
+an output it did not produce.
 
 The last two are the ones that matter, because neither announces itself. A
 script that reports success without producing its artefact is worse than one
@@ -53,9 +58,17 @@ document.
 by `PHASES.md` and the README instead, so nothing is missing, but a reader
 following the pattern will look for a file that is not there.
 
-**No artefact assertions.** Scripts write models and reports without checking
-afterwards that the file exists where they said. Error 4 would have been caught
-immediately by three lines of code. This goes into Phase 11.
+**~~No artefact assertions.~~ FIXED 8 October.** `src/artefacts.py` now holds a
+`confirm()` guard that asserts a written file exists, is non-empty, and sits in
+the directory it was meant to. It is wired into every save in `scorecard.py`,
+`challenger.py` and `to_parquet.py`. The guard was tested against a deliberately
+wrong directory and fires.
+
+**A sixth error, found while answering "is everything corrected".** The header of
+`PHASE6.md` still read "two of three sub-tests complete" after the third had
+been run and written up directly below it. Corrected. Worth recording because it
+is the commonest kind of documentation fault: the body was updated and the
+summary at the top was not.
 
 ## What holds up
 
