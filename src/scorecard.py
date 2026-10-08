@@ -52,6 +52,14 @@ def ks_statistic(y: np.ndarray, p: np.ndarray) -> float:
 
 
 def main() -> int:
+    """Pass --no-ext to refit without EXT_SOURCE_1/2/3.
+
+    Phase 6 needs a version of this model that cannot lean on the external
+    scores, because those are the inputs thin-file applicants do not have. The
+    two models are otherwise fitted identically, so any difference between them
+    is attributable to the external scores and nothing else.
+    """
+    no_ext = "--no-ext" in sys.argv
     if not (PROCESSED / "train.parquet").exists():
         print("Run src/prepare.py first.")
         return 1
@@ -59,15 +67,20 @@ def main() -> int:
     train = pd.read_parquet(PROCESSED / "train.parquet")
     test = pd.read_parquet(PROCESSED / "test.parquet")
     y_tr, y_te = train["TARGET"], test["TARGET"]
-    X_tr = train.drop(columns=NOT_FEATURES)
-    X_te = test.drop(columns=NOT_FEATURES)
+    drop = list(NOT_FEATURES)
+    if no_ext:
+        drop += [c for c in train.columns if c.startswith("EXT_SOURCE")]
+        print(f"  --no-ext: withholding "
+              f"{', '.join(c for c in drop if c.startswith('EXT_SOURCE'))}")
+    X_tr = train.drop(columns=drop)
+    X_te = test.drop(columns=drop)
 
     print(f"  binning {X_tr.shape[1]} columns on train only ...")
     binnings = woe.fit_all(X_tr, y_tr)
     iv = woe.iv_summary(binnings)
 
     REPORTS.mkdir(parents=True, exist_ok=True)
-    iv.to_csv(REPORTS / "information_value.csv", index=False)
+    iv.to_csv(REPORTS / ("information_value_noext.csv" if no_ext else "information_value.csv"), index=False)
 
     print("\n  --- strongest 15 by information value ---")
     top = iv.head(15).copy()
@@ -154,9 +167,9 @@ def main() -> int:
         m = out[part]
         print(f"  {part:<8}{m['auc']:>8.4f}{m['gini']:>8.4f}{m['ks']:>8.4f}")
 
-    (REPORTS / "scorecard_metrics.json").write_text(
+    (REPORTS / ("scorecard_noext_metrics.json" if no_ext else "scorecard_metrics.json")).write_text(
         json.dumps(out, indent=2), encoding="utf-8")
-    np.save(REPORTS / "scorecard_test_pred.npy", p_te)
+    np.save(REPORTS / ("scorecard_noext_test_pred.npy" if no_ext else "scorecard_test_pred.npy"), p_te)
 
     print("\n  --- the ten heaviest weights ---")
     w = pd.DataFrame({"feature": features, "coef": model.coef_[0]})
@@ -168,10 +181,11 @@ def main() -> int:
     # the fitted bands travel with it. Refitting to score new data would mean
     # the bands were drawn using rows the model is then asked about.
     MODELS.mkdir(parents=True, exist_ok=True)
-    with open(MODELS / "scorecard.pkl", "wb") as fh:
+    name = "scorecard_noext.pkl" if no_ext else "scorecard.pkl"
+    with open(MODELS / name, "wb") as fh:
         pickle.dump({"binnings": binnings, "features": features,
                      "model": model, "seed": SEED}, fh)
-    print(f"\n  saved models/scorecard.pkl ({len(features)} features)")
+    print(f"\n  saved models/{name} ({len(features)} features)")
 
     return 0
 

@@ -77,11 +77,20 @@ missing for 60.8% of them and 55.6% of everybody.
 So the better model is the more dependent one. It earns its extra 0.0145
 substantially from inputs that the cohort this project is about does not have.
 
-**That is a hypothesis, not yet a result.** It predicts the challenger's
-advantage should shrink or vanish on thin-file applicants specifically. Phase 6
-tests exactly that, by measuring both models separately within each cohort. If
-the advantage holds up for thin-file borrowers too, this paragraph is wrong and
-will be rewritten.
+**This hypothesis was tested in Phase 6 and it was wrong.**
+
+It predicted the challenger's advantage would shrink or vanish on thin-file
+applicants. It grew: the challenger beats the scorecard by +0.0198 of AUC on
+thin-file applicants against +0.0139 on thick-file ones.
+
+Leaning on the external scores evidently does not mean depending on them. The
+challenger finds signal in the remaining 121 columns that the banded linear
+model does not, and finds relatively more of it where the external scores are
+absent. See [PHASE6.md](PHASE6.md).
+
+The dependence figure of 43.8% is still correct, and so is the observation that
+`EXT_SOURCE_3` supplies 19.5% of the model's power while being missing for 96.9%
+of thin-file applicants. What was wrong was the inference drawn from it.
 
 ---
 
