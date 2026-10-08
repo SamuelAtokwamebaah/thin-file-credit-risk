@@ -36,6 +36,7 @@ from scorecard import NOT_FEATURES, ks_statistic  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+MODELS = ROOT / "models"
 
 SEED = 42
 VALID_SIZE = 0.15        # carved out of train, for early stopping only
@@ -129,6 +130,11 @@ def main() -> int:
     (REPORTS / "challenger_metrics.json").write_text(
         json.dumps(out, indent=2), encoding="utf-8")
     np.save(REPORTS / "challenger_test_pred.npy", p_te)
+
+    MODELS.mkdir(parents=True, exist_ok=True)
+    model.save_model(str(MODELS / "challenger.txt"),
+                     num_iteration=model.best_iteration)
+    print(f"  saved models/challenger.txt")
 
     imp = pd.DataFrame({
         "feature": model.feature_name(),

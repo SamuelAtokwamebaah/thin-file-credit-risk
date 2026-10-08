@@ -13,13 +13,12 @@ data/processed/
 
 # --- Build artefacts: everything here regenerates from the code ---
 models/
-reports/figures/*.png
-reports/figures/*.svg
 reports/*.npy
 
-# Published results in reports/ are tracked, even though *.csv is ignored
-# below for data. A result table is not data: it is the finding, and the
-# documents link to it.
+# Published results in reports/ ARE tracked, even though *.csv is ignored
+# below for data. A result table or a figure is not data: it is the finding,
+# and the documents link to it. Anything a reader is pointed at has to be in
+# the repository, or the link is broken for everyone but me.
 !reports/*.csv
 docs/index.html
 *.db

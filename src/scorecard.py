@@ -15,6 +15,7 @@ The order of operations is the part that matters:
 """
 from pathlib import Path
 import json
+import pickle
 import sys
 
 import numpy as np
@@ -28,6 +29,7 @@ import woe  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+MODELS = ROOT / "models"
 
 SEED = 42
 IV_FLOOR = 0.02          # below this a variable is conventionally useless
@@ -161,6 +163,15 @@ def main() -> int:
     w["abs"] = w["coef"].abs()
     print(w.sort_values("abs", ascending=False).head(10)
           .drop(columns="abs").round(4).to_string(index=False))
+
+    # Phase 5 scores the unlabelled application_test with this exact model, so
+    # the fitted bands travel with it. Refitting to score new data would mean
+    # the bands were drawn using rows the model is then asked about.
+    MODELS.mkdir(parents=True, exist_ok=True)
+    with open(MODELS / "scorecard.pkl", "wb") as fh:
+        pickle.dump({"binnings": binnings, "features": features,
+                     "model": model, "seed": SEED}, fh)
+    print(f"\n  saved models/scorecard.pkl ({len(features)} features)")
 
     return 0
 
