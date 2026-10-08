@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 INTERIM = ROOT / "data" / "interim"
 
-FILES = ["application_train", "application_test", "bureau"]
+FILES = ["application_train", "application_test", "bureau",
+         "previous_application"]
 
 
 def main() -> int:

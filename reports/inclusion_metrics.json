@@ -65,6 +65,37 @@
         "excludes_zero": false
       }
     },
+    "scorecard + alternative features": {
+      "cutoff_pd": 0.1796227304452684,
+      "thin": {
+        "n": 8923,
+        "default_rate": 0.098061190182674,
+        "auc": 0.713841806305027,
+        "ks": 0.31869582504970184,
+        "false_positive_rate": 0.10785288270377734,
+        "true_positive_rate": 0.32342857142857145,
+        "declined_share": 0.1289924913145803,
+        "mean_abs_calibration_gap_pp": 0.297996839399228,
+        "mean_predicted": 0.09865673854508886
+      },
+      "thick": {
+        "n": 52580,
+        "default_rate": 0.07778623050589578,
+        "auc": 0.7601809260700036,
+        "ks": 0.38758779190224485,
+        "false_positive_rate": 0.07467519076098164,
+        "true_positive_rate": 0.3371638141809291,
+        "declined_share": 0.09509319132750095,
+        "mean_abs_calibration_gap_pp": 0.3115787796303021,
+        "mean_predicted": 0.07809600959085972
+      },
+      "auc_gap": {
+        "gap": 0.04633911976497662,
+        "ci_low": 0.027062792162643092,
+        "ci_high": 0.06600371492070593,
+        "excludes_zero": true
+      }
+    },
     "challenger": {
       "cutoff_pd": 0.18171928201493093,
       "thin": {
@@ -158,6 +189,37 @@
         "ci_low": -0.04043111788408613,
         "ci_high": -0.010478938587588395,
         "excludes_zero": true
+      }
+    },
+    "scorecard + alternative features": {
+      "cutoff_pd": 0.1796227304452684,
+      "thin": {
+        "n": 23318,
+        "default_rate": 0.09001629642336392,
+        "auc": 0.7462219188754152,
+        "ks": 0.3707583976274466,
+        "false_positive_rate": 0.09241717328809086,
+        "true_positive_rate": 0.340161981896141,
+        "declined_share": 0.11471824341710267,
+        "mean_abs_calibration_gap_pp": 0.3849184891563105,
+        "mean_predicted": 0.08878663518744413
+      },
+      "thick": {
+        "n": 38185,
+        "default_rate": 0.0750556501243944,
+        "auc": 0.7581457305676957,
+        "ks": 0.38379533031678353,
+        "false_positive_rate": 0.07157620544183017,
+        "true_positive_rate": 0.3307745987438939,
+        "declined_share": 0.09103050936231505,
+        "mean_abs_calibration_gap_pp": 0.24622812683817039,
+        "mean_predicted": 0.07637227977018224
+      },
+      "auc_gap": {
+        "gap": 0.011923811692280517,
+        "ci_low": -0.0010887906341373204,
+        "ci_high": 0.0259035909527047,
+        "excludes_zero": false
       }
     },
     "challenger": {

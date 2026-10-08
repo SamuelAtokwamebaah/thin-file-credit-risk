@@ -133,24 +133,79 @@ already judged good enough to approve.
 
 ---
 
-## The third sub-test, and a scope decision
+## Third sub-test: alternative features lift everyone, and close nothing
 
-The plan had three parts. Two are done: the cohort comparison, and the
-with-and-without external scores test. The third was *"test whether alternative
-features, such as income stability or application behaviour, narrow the gap"*.
+The question was whether features that do **not** require a credit bureau file
+can narrow the gap. Seventeen were built, in two families:
 
-That one has not been run, because it needs features that do not exist in the
-data yet and would have to be engineered: ratios such as credit to income and
-annuity to income, document-completeness counts, and behavioural signals from
-`previous_application` and `installments_payments`, which are two of the five
-tables still sitting unused in the zip.
+- **Affordability ratios** from the application form alone: credit to income,
+  annuity to income, implied term, goods to credit, income per household member,
+  employment as a share of life, document count.
+- **In-house behaviour** from `previous_application`: how often this applicant
+  applied here before, how often they were approved or refused, how much they
+  asked for against how much they got, term, and recency.
 
-**This is a real piece of work, not a quick addition.** My recommendation is to
-do it, because without it the project says "here is a harm" and stops, and with
-it the project says "here is a harm, and here is what did and did not reduce
-it", which is a considerably better paper and a better interview answer.
+The premise checked out. **94.4% of thin-file applicants have prior history with
+this lender, against 94.7% of thick-file ones.** Coverage is near identical, and
+`sql/06_in_house_history.sql` is the evidence. Compare `EXT_SOURCE_3`, available
+for 3.1% of them.
 
-The alternative is to close Phase 6 here, state in the README that mitigation
-was not tested, and move to Phase 7.
+One intended feature was removed. `AMT_REQ_CREDIT_BUREAU_*` was going to supply
+an enquiry count, on my reasoning that making an enquiry does not require the
+subject to have a credit record. **That was wrong.** The field is bureau-derived
+and present for 5.7% of thin-file applicants against 100% of thick-file ones,
+almost exactly the `EXT_SOURCE_3` pattern. It is another bureau signal under a
+different name, so including it would have contaminated the test. It is computed
+and excluded, and `reports/mitigation_coverage.csv` shows why.
 
-**Next either way:** Phase 7, expected loss and the approval-cutoff analysis.
+### The result
+
+| primary definition | thin AUC | thick AUC | gap | 95% CI | good thin refused |
+|---|---|---|---|---|---|
+| scorecard | 0.7028 | 0.7487 | +0.0458 | [+0.0266, +0.0659] | 11.0% (1.46x) |
+| **+ alternative features** | **0.7138** | **0.7602** | **+0.0463** | [+0.0271, +0.0660] | **10.8% (1.44x)** |
+
+**The features work. The gap does not move.**
+
+Thin-file AUC rises by 0.0110 and thick-file AUC by 0.0115. Both cohorts gain,
+by almost exactly the same amount, so the difference between them is unchanged
+at +0.046 and still statistically real. The false positive ratio goes from 1.46
+to 1.44, which is noise.
+
+The secondary definition agrees: the gap moves from +0.0080 to +0.0119, both
+intervals spanning zero.
+
+### What did improve
+
+**Calibration for thin-file applicants roughly halved**, from a 0.56pp mean band
+gap to 0.30pp, which is now level with thick-file applicants at 0.31pp. So the
+probabilities became more honest for this cohort even though the ranking did not
+improve relative to anyone else. For Phase 7, where expected loss is computed
+from these probabilities, that is a real gain.
+
+### Reading it honestly
+
+Three remedies have now been tested and none closes the gap:
+
+| | effect on the gap | effect on thin-file harm |
+|---|---|---|
+| withhold the external scores | closes it | **worse**: refusals 11.0% → 13.3% |
+| add alternative features | no change | marginally better: 11.0% → 10.8% |
+| use gradient boosting | no change | **worse**: refusals 11.0% → 11.4% |
+
+The first closes the gap by damaging everyone else. The second lifts everyone
+equally. The third is the most accurate model and refuses the most good
+thin-file borrowers.
+
+**The honest conclusion is that the disadvantage is not an artefact of feature
+choice.** It is not that the right columns were missing and could be supplied.
+Applicants with no credit file are genuinely harder to assess with the
+information a lender holds, and three reasonable attempts to fix that did not.
+
+That is a negative result, and it is the most useful thing this phase produced.
+A reader can now be told what does not work, with the numbers, rather than being
+left to assume nobody tried.
+
+---
+
+**Next:** Phase 7, expected loss and the approval-cutoff analysis.

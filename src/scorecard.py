@@ -60,18 +60,25 @@ def main() -> int:
     is attributable to the external scores and nothing else.
     """
     no_ext = "--no-ext" in sys.argv
+    plus = "--plus" in sys.argv          # the Phase 6 mitigation features
+    name = f"scorecard{'_plus' if plus else ''}{'_noext' if no_ext else ''}.pkl"
     if not (PROCESSED / "train.parquet").exists():
         print("Run src/prepare.py first.")
         return 1
 
-    train = pd.read_parquet(PROCESSED / "train.parquet")
-    test = pd.read_parquet(PROCESSED / "test.parquet")
+    suffix = "_plus" if plus else ""
+    train = pd.read_parquet(PROCESSED / f"train{suffix}.parquet")
+    test = pd.read_parquet(PROCESSED / f"test{suffix}.parquet")
+    if plus:
+        n_mit = len([c for c in train.columns if c.startswith("MIT_")])
+        print(f"  --plus: {n_mit} mitigation features included")
     y_tr, y_te = train["TARGET"], test["TARGET"]
-    drop = list(NOT_FEATURES)
+    drop = list(NOT_FEATURES) + ["EXCLUDED_ENQUIRIES"]
     if no_ext:
         drop += [c for c in train.columns if c.startswith("EXT_SOURCE")]
         print(f"  --no-ext: withholding "
               f"{', '.join(c for c in drop if c.startswith('EXT_SOURCE'))}")
+    drop = [c for c in drop if c in train.columns]
     X_tr = train.drop(columns=drop)
     X_te = test.drop(columns=drop)
 
@@ -80,7 +87,7 @@ def main() -> int:
     iv = woe.iv_summary(binnings)
 
     REPORTS.mkdir(parents=True, exist_ok=True)
-    iv.to_csv(REPORTS / ("information_value_noext.csv" if no_ext else "information_value.csv"), index=False)
+    iv.to_csv(REPORTS / name.replace("scorecard", "information_value").replace(".pkl", ".csv"), index=False)
 
     print("\n  --- strongest 15 by information value ---")
     top = iv.head(15).copy()
@@ -141,8 +148,8 @@ def main() -> int:
     if dropped_for_sign:
         print()
         print(f"  --- {len(dropped_for_sign)} dropped for a backwards weight ---")
-        for name, coef in dropped_for_sign:
-            print(f"  {name:<34}{coef:>+8.4f}")
+        for dropped_name, dropped_coef in dropped_for_sign:
+            print(f"  {dropped_name:<34}{dropped_coef:>+8.4f}")
         print(f"  {len(features)} features remain, all weights negative")
     else:
         print()
@@ -167,9 +174,9 @@ def main() -> int:
         m = out[part]
         print(f"  {part:<8}{m['auc']:>8.4f}{m['gini']:>8.4f}{m['ks']:>8.4f}")
 
-    (REPORTS / ("scorecard_noext_metrics.json" if no_ext else "scorecard_metrics.json")).write_text(
+    (REPORTS / name.replace(".pkl", "_metrics.json")).write_text(
         json.dumps(out, indent=2), encoding="utf-8")
-    np.save(REPORTS / ("scorecard_noext_test_pred.npy" if no_ext else "scorecard_test_pred.npy"), p_te)
+    np.save(REPORTS / name.replace(".pkl", "_test_pred.npy"), p_te)
 
     print("\n  --- the ten heaviest weights ---")
     w = pd.DataFrame({"feature": features, "coef": model.coef_[0]})
@@ -181,7 +188,6 @@ def main() -> int:
     # the fitted bands travel with it. Refitting to score new data would mean
     # the bands were drawn using rows the model is then asked about.
     MODELS.mkdir(parents=True, exist_ok=True)
-    name = "scorecard_noext.pkl" if no_ext else "scorecard.pkl"
     with open(MODELS / name, "wb") as fh:
         pickle.dump({"binnings": binnings, "features": features,
                      "model": model, "seed": SEED}, fh)

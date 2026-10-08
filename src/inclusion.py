@@ -125,12 +125,15 @@ def bootstrap_auc_gap(y_thin, p_thin, y_thick, p_thick, reps=BOOTSTRAP) -> dict:
 
 def main() -> int:
     test = pd.read_parquet(PROCESSED / "test.parquet")
+    plus_path = PROCESSED / "test_plus.parquet"
+    test_plus = pd.read_parquet(plus_path) if plus_path.exists() else None
     y = test["TARGET"].to_numpy()
 
     models = {}
     for label, loader in (
         ("scorecard", lambda: load_scorecard("scorecard.pkl")),
         ("scorecard, no external scores", lambda: load_scorecard("scorecard_noext.pkl")),
+        ("scorecard + alternative features", lambda: load_scorecard("scorecard_plus.pkl")),
         ("challenger", load_challenger),
     ):
         try:
@@ -138,7 +141,8 @@ def main() -> int:
         except FileNotFoundError:
             print(f"  (skipping {label}: model not fitted yet)")
             continue
-        models[label] = {"p": fn(test), "n_features": n}
+        frame = test_plus if ("alternative" in label and test_plus is not None) else test
+        models[label] = {"p": fn(frame), "n_features": n}
 
     out: dict = {"decline_rate": DECLINE_RATE, "bootstrap_reps": BOOTSTRAP,
                  "reject_inference_note":
