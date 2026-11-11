@@ -183,7 +183,47 @@ def main() -> int:
                   f"({a['false_positive_rate']/b['false_positive_rate']:.2f}x)")
 
             out.setdefault(flag, {})[label] = {
-                "cutoff_pd": cutoff, "thin": a, "thick": b, "auc_gap": gap}
+                "cutoff_pd": cutoff, "thin": a, "thick": b, "auc_gap": gap,
+                # The disparity ratio, which is how Phase 6 states the harm:
+                # "1.46x" and "1.68x". Both were correct and neither was
+                # stored, so a reader could not check the one figure the
+                # section's argument turns on.
+                "false_positive_rate_ratio":
+                    a["false_positive_rate"] / b["false_positive_rate"],
+            }
+
+    # How much the challenger beats the scorecard inside each cohort. Phase 4
+    # predicted this advantage would shrink on thin-file applicants and it grew,
+    # which is the project's one refuted prediction, so the figure is worth
+    # storing rather than leaving a reader to subtract two AUCs.
+    #
+    # It is stored because of how it was first got wrong. The published pair
+    # was +0.0198 and +0.0139, which is what you get by rounding each AUC to
+    # four places and subtracting. Rounding the difference instead gives
+    # +0.0197 and +0.0140. src/reconcile.py found it on 11 November 2026 by
+    # failing to match the documented figures to anything the code had written.
+    # The conclusion is unchanged, and the contrast is slightly narrower than
+    # was published: 0.0057 rather than 0.0059.
+    for flag, models_block in out.items():
+        # `out` carries scalars at its top level as well as the per-cohort
+        # blocks: decline_rate, bootstrap_reps and a note. Skip anything that
+        # is not a block of models.
+        if not isinstance(models_block, dict):
+            continue
+        if "challenger" in models_block and "scorecard" in models_block:
+            ch, sc = models_block["challenger"], models_block["scorecard"]
+            advantage = {
+                cohort: float(ch[cohort]["auc"]) - float(sc[cohort]["auc"])
+                for cohort in ("thin", "thick")
+            }
+            # The contrast between the two advantages, stored rather than left
+            # to be subtracted. The first correction of this figure got it
+            # wrong a second time by differencing the two corrected
+            # four-decimal values, which is the same fault one level up. A
+            # derived figure that nobody stores will be derived by hand, and
+            # by hand means from whatever is printed on the page.
+            advantage["contrast"] = advantage["thin"] - advantage["thick"]
+            models_block["challenger_advantage_over_scorecard"] = advantage
 
     (REPORTS / "inclusion_metrics.json").write_text(
         json.dumps(out, indent=2, default=float), encoding="utf-8")

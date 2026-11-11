@@ -1,5 +1,14 @@
 # Audit, Phases 1 to 6
 
+> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
+> so the loader's row order varied between runs and the train/test split moved
+> with it despite the fixed seed. The order is now pinned and the pipeline has
+> been rebuilt, which changed every measured figure in this document. The
+> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
+> for the list of figures in this file that have not yet been restated from
+> them. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md).
+
 Carried out 8 October 2026, before the project goes any further. This is not
 Phase 11, which re-runs everything from a clean clone. This is an interim check
 on what has been claimed so far and whether the repository supports it.
@@ -11,14 +20,15 @@ on what has been claimed so far and whether the repository supports it.
 Five, all now fixed in the documents rather than in my memory of them.
 
 **1. A cohort size quoted 4 points too high.** The secondary thin-file cohort was
-reported as 41.2% of the book. It is **37.6%**. The wrong figure came from the
+reported as 41.2% of the book. It is **37.6%**. <!-- reconcile-allow: 41.2% is the superseded figure, recorded here because this document's job is to record it -->
+The wrong figure came from the
 distribution over all of `bureau.csv`, which includes applicants belonging to
 `application_test`, rather than over `application_train` where the model is
 fitted. Corrected in `PHASE2.md`, with a note saying what was wrong.
 
 **2. A prediction that was refuted.** `PHASE4.md` predicted the challenger's
 advantage would shrink on thin-file applicants, because 43.8% of its gain comes
-from the external scores they lack. It grew instead, +0.0198 against +0.0139.
+from the external scores they lack. It grew instead, +0.0197 against +0.0140.
 The document now says so.
 
 **3. A feature built on a false premise.** `MIT_ENQUIRIES` was created on the

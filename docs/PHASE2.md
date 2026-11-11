@@ -104,7 +104,8 @@ They are not disproportionately thin-file (15.1% against 14.1%), so this fault
 does not confound the main comparison.
 
 **One number that looks like a mistake and is not.** Three unrelated rows above
-report 5.40%. Checked: 2,990/55,374 = 5.3996% and 15/278 = 5.3957%, and the two
+report 5.40%. Checked: 2,990/55,374 = 5.3996% and 15/278 = 5.3957%, <!-- reconcile-allow: arithmetic worked in the open; the operands and the quotients are the working, not results the pipeline stores -->
+and the two
 groups overlap in only 11 rows. Two different fractions that both round to 5.40.
 
 ## Missingness
@@ -132,7 +133,8 @@ alternative was 1 or fewer, at 26.0%. The looser cut is the stronger robustness
 test because it dilutes the cohort more; if the finding survives it, it is not
 an artefact of where the line sits.
 
-*(An earlier draft of this section said 41.2% and 27.8%. Those came from the
+*(An earlier draft of this section said 41.2% and 27.8%. <!-- reconcile-allow: superseded figures, kept deliberately so the correction is visible -->
+Those came from the
 distribution over all of `bureau.csv`, which includes applicants belonging to
 `application_test`. Measured against `application_train`, where the model is
 actually fitted, the figures are 37.6% and 26.0%.)*

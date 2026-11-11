@@ -1,5 +1,14 @@
 # Phase 5 — Evaluation, the way a credit risk team does it
 
+> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
+> so the loader's row order varied between runs and the train/test split moved
+> with it despite the fixed seed. The order is now pinned and the pipeline has
+> been rebuilt, which changed every measured figure in this document. The
+> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
+> for the list of figures in this file that have not yet been restated from
+> them. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md).
+
 **State: complete.**
 
 ```

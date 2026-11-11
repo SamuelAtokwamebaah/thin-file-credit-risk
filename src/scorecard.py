@@ -25,6 +25,7 @@ from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import woe  # noqa: E402
+import checks  # noqa: E402
 from artefacts import confirm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,6 +125,12 @@ def main() -> int:
     print(f"  {len(drop)} dropped for correlation above {CORR_MAX}, "
           f"{len(features)} features remain")
 
+    # NOT_FEATURES already holds the cohort flags out. This proves they stayed
+    # out after selection rather than trusting a list written 80 lines up: a
+    # model told who is thin-file answers a different question, reports a
+    # better number for doing so, and crashes nothing.
+    checks.no_cohort_leak(features, "scorecard feature list")
+
     # Weight of evidence is built so that higher means safer, so every weight in
     # a model predicting default should be negative. A positive one means the
     # model is using that variable against its own univariate relationship,
@@ -136,9 +143,28 @@ def main() -> int:
     # already carries, so this usually costs very little discrimination.
     model = LogisticRegression(max_iter=2000, random_state=SEED)
     dropped_for_sign = []
+    auc_before_sign_drop = None
+    first_fit_coefs: dict[str, float] = {}
     while True:
         model.fit(W_tr[features], y_tr)
         coefs = pd.Series(model.coef_[0], index=features)
+        if auc_before_sign_drop is None:
+            # The AUC of the first fit, before any backwards weight was
+            # dropped. docs/PHASE3.md reports the cost of this discipline as
+            # "from 0.7446 to 0.7435", and until now the 0.7446 end of that
+            # sentence existed in no file any script wrote. The cost of a
+            # decision is exactly the kind of figure a reader checks.
+            auc_before_sign_drop = float(roc_auc_score(
+                y_te, model.predict_proba(W_te[features])[:, 1]))
+            # And the first fit's whole coefficient vector. The table in
+            # docs/PHASE3.md lists five backwards weights as they stood in
+            # this fit, all at once. `dropped_for_sign_coefs` below holds
+            # something different: the value each one had at the moment it was
+            # dropped, which is a later fit for every feature but the first.
+            # Both are true and only one was stored, so src/reconcile.py could
+            # account for +0.704 and for none of the other four.
+            first_fit_coefs = {f: float(c) for f, c in
+                               zip(features, model.coef_[0])}
         flipped = coefs[coefs > 0]
         if flipped.empty or len(features) <= 2:
             break
@@ -162,10 +188,15 @@ def main() -> int:
     out = {
         "features": features,
         "n_features": len(features),
+        "n_columns_binned": int(X_tr.shape[1]),
         "dropped_for_sign": [n for n, _ in dropped_for_sign],
+        "dropped_for_sign_coefs": {n: c for n, c in dropped_for_sign},
+        "first_fit_coefs": first_fit_coefs,
+        "test_auc_before_sign_drop": auc_before_sign_drop,
         "train": {"auc": roc_auc_score(y_tr, p_tr), "ks": ks_statistic(y_tr, p_tr)},
         "test": {"auc": roc_auc_score(y_te, p_te), "ks": ks_statistic(y_te, p_te)},
     }
+    out["sign_discipline_auc_cost"] = auc_before_sign_drop - out["test"]["auc"]
     for part in ("train", "test"):
         out[part]["gini"] = 2 * out[part]["auc"] - 1
 
@@ -184,6 +215,22 @@ def main() -> int:
     w["abs"] = w["coef"].abs()
     print(w.sort_values("abs", ascending=False).head(10)
           .drop(columns="abs").round(4).to_string(index=False))
+
+    # Every band of every selected variable, as a flat table. docs/PHASE3.md
+    # prints one of these by hand, and until src/reconcile.py went looking,
+    # none of its counts, rates or weights existed anywhere a script had
+    # written them: only the per-variable IV total did. A band table typed
+    # into a document is a table that cannot be checked.
+    bands = pd.concat(
+        [binnings[f].table.assign(column=f) for f in features if f in binnings],
+        ignore_index=True,
+    )
+    bands = bands[["column", "bin", "n", "pct_of_rows", "goods", "bads",
+                   "default_rate", "woe", "iv"]]
+    bands.to_csv(REPORTS / f"bands{suffix}{'_noext' if no_ext else ''}.csv",
+                 index=False)
+    print(f"  wrote reports/bands{suffix}{'_noext' if no_ext else ''}.csv "
+          f"({len(bands)} bands across {bands['column'].nunique()} variables)")
 
     # Phase 5 scores the unlabelled application_test with this exact model, so
     # the fitted bands travel with it. Refitting to score new data would mean

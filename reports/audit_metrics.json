@@ -1,0 +1,330 @@
+{
+  "01_thin_file_hinge.sql": [
+    {
+      "cohort": "thick file",
+      "applicants": 263491,
+      "pct_of_book": 85.7,
+      "default_rate_pct": 7.73,
+      "ext1_missing_pct": 55.6,
+      "ext2_missing_pct": 0.2,
+      "ext3_missing_pct": 6.9,
+      "all_three_missing_pct": 0.0
+    },
+    {
+      "cohort": "thin file (no bureau rows)",
+      "applicants": 44020,
+      "pct_of_book": 14.3,
+      "default_rate_pct": 10.12,
+      "ext1_missing_pct": 60.8,
+      "ext2_missing_pct": 0.3,
+      "ext3_missing_pct": 96.9,
+      "all_three_missing_pct": 0.2
+    }
+  ],
+  "02_cohorts.sql": [
+    {
+      "bureau_records": "0",
+      "applicants": 44020,
+      "pct_of_book": 14.3,
+      "default_rate_pct": 10.12,
+      "ext1_missing_pct": 60.8,
+      "ext2_missing_pct": 0.3,
+      "ext3_missing_pct": 96.9
+    },
+    {
+      "bureau_records": "1",
+      "applicants": 36072,
+      "pct_of_book": 11.7,
+      "default_rate_pct": 8.59,
+      "ext1_missing_pct": 59.3,
+      "ext2_missing_pct": 0.3,
+      "ext3_missing_pct": 23.3
+    },
+    {
+      "bureau_records": "2",
+      "applicants": 35635,
+      "pct_of_book": 11.6,
+      "default_rate_pct": 7.81,
+      "ext1_missing_pct": 58.7,
+      "ext2_missing_pct": 0.2,
+      "ext3_missing_pct": 11.8
+    },
+    {
+      "bureau_records": "3",
+      "applicants": 32925,
+      "pct_of_book": 10.7,
+      "default_rate_pct": 7.61,
+      "ext1_missing_pct": 57.4,
+      "ext2_missing_pct": 0.2,
+      "ext3_missing_pct": 6.5
+    },
+    {
+      "bureau_records": "4",
+      "applicants": 28973,
+      "pct_of_book": 9.4,
+      "default_rate_pct": 7.13,
+      "ext1_missing_pct": 56.9,
+      "ext2_missing_pct": 0.2,
+      "ext3_missing_pct": 4.2
+    },
+    {
+      "bureau_records": "5",
+      "applicants": 24985,
+      "pct_of_book": 8.1,
+      "default_rate_pct": 7.44,
+      "ext1_missing_pct": 55.7,
+      "ext2_missing_pct": 0.2,
+      "ext3_missing_pct": 3.1
+    },
+    {
+      "bureau_records": "6 or more",
+      "applicants": 104901,
+      "pct_of_book": 34.1,
+      "default_rate_pct": 7.68,
+      "ext1_missing_pct": 52.4,
+      "ext2_missing_pct": 0.1,
+      "ext3_missing_pct": 1.5
+    }
+  ],
+  "03_integrity.sql": [
+    {
+      "check": "train rows",
+      "value": "307511",
+      "expected": "expect 307,511"
+    },
+    {
+      "check": "train unique applicant ids",
+      "value": "307511",
+      "expected": "must equal train rows"
+    },
+    {
+      "check": "test rows",
+      "value": "48744",
+      "expected": "expect 48,744"
+    },
+    {
+      "check": "test unique applicant ids",
+      "value": "48744",
+      "expected": "must equal test rows"
+    },
+    {
+      "check": "ids in both train and test",
+      "value": "0",
+      "expected": "must be 0, or the split leaks"
+    },
+    {
+      "check": "target values seen",
+      "value": "0, 1",
+      "expected": "must be 0, 1 only"
+    },
+    {
+      "check": "rows with null target",
+      "value": "0",
+      "expected": "must be 0"
+    },
+    {
+      "check": "bureau rows",
+      "value": "1716428",
+      "expected": "1,716,428"
+    },
+    {
+      "check": "bureau applicants not in train or test",
+      "value": "0",
+      "expected": "expect 0; any others are unexplained"
+    },
+    {
+      "check": "train applicants with bureau history",
+      "value": "263491",
+      "expected": "the thick-file cohort"
+    }
+  ],
+  "04_quality.sql": [
+    {
+      "fault": "ORGANIZATION_TYPE = 'XNA'",
+      "rows_affected": 55374,
+      "pct_of_book": 18.0,
+      "default_rate_pct": 5.4,
+      "treatment": "same people as above; one flag covers both"
+    },
+    {
+      "fault": "DAYS_EMPLOYED = 365243 (a sentinel, not a duration)",
+      "rows_affected": 55374,
+      "pct_of_book": 18.0,
+      "default_rate_pct": 5.4,
+      "treatment": "null it, and keep a flag: these default LESS"
+    },
+    {
+      "fault": "AMT_INCOME_TOTAL above the 99.9th percentile (900,000)",
+      "rows_affected": 278,
+      "pct_of_book": 0.1,
+      "default_rate_pct": 5.4,
+      "treatment": "binning handles it; no row is dropped"
+    },
+    {
+      "fault": "CODE_GENDER = 'XNA'",
+      "rows_affected": 4,
+      "pct_of_book": 0.0,
+      "default_rate_pct": 0.0,
+      "treatment": "too few to bin; folds into the largest category"
+    },
+    {
+      "fault": "AMT_INCOME_TOTAL above 10,000,000 (max is 117,000,000)",
+      "rows_affected": 3,
+      "pct_of_book": 0.0,
+      "default_rate_pct": 33.33,
+      "treatment": "almost certainly a reporting error, but kept and binned"
+    },
+    {
+      "fault": "NAME_FAMILY_STATUS = 'Unknown'",
+      "rows_affected": 2,
+      "pct_of_book": 0.0,
+      "default_rate_pct": 0.0,
+      "treatment": "too few to bin; folds into the largest category"
+    }
+  ],
+  "05_missingness.sql": [
+    {
+      "column_name": "COMMONAREA_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 69.9
+    },
+    {
+      "column_name": "COMMONAREA_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 69.9
+    },
+    {
+      "column_name": "COMMONAREA_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 69.9
+    },
+    {
+      "column_name": "NONLIVINGAPARTMENTS_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 69.4
+    },
+    {
+      "column_name": "NONLIVINGAPARTMENTS_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 69.4
+    },
+    {
+      "column_name": "NONLIVINGAPARTMENTS_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 69.4
+    },
+    {
+      "column_name": "FONDKAPREMONT_MODE",
+      "column_type": "VARCHAR",
+      "null_pct": 68.4
+    },
+    {
+      "column_name": "LIVINGAPARTMENTS_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 68.4
+    },
+    {
+      "column_name": "LIVINGAPARTMENTS_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 68.4
+    },
+    {
+      "column_name": "LIVINGAPARTMENTS_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 68.4
+    },
+    {
+      "column_name": "FLOORSMIN_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 67.9
+    },
+    {
+      "column_name": "FLOORSMIN_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 67.9
+    },
+    {
+      "column_name": "FLOORSMIN_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 67.9
+    },
+    {
+      "column_name": "YEARS_BUILD_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 66.5
+    },
+    {
+      "column_name": "YEARS_BUILD_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 66.5
+    },
+    {
+      "column_name": "YEARS_BUILD_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 66.5
+    },
+    {
+      "column_name": "OWN_CAR_AGE",
+      "column_type": "DOUBLE",
+      "null_pct": 66.0
+    },
+    {
+      "column_name": "LANDAREA_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 59.4
+    },
+    {
+      "column_name": "LANDAREA_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 59.4
+    },
+    {
+      "column_name": "LANDAREA_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 59.4
+    },
+    {
+      "column_name": "BASEMENTAREA_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 58.5
+    },
+    {
+      "column_name": "BASEMENTAREA_MEDI",
+      "column_type": "DOUBLE",
+      "null_pct": 58.5
+    },
+    {
+      "column_name": "BASEMENTAREA_MODE",
+      "column_type": "DOUBLE",
+      "null_pct": 58.5
+    },
+    {
+      "column_name": "EXT_SOURCE_1",
+      "column_type": "DOUBLE",
+      "null_pct": 56.4
+    },
+    {
+      "column_name": "NONLIVINGAREA_AVG",
+      "column_type": "DOUBLE",
+      "null_pct": 55.2
+    }
+  ],
+  "06_in_house_history.sql": [
+    {
+      "cohort": "thick file",
+      "applicants": 263491,
+      "pct_with_in_house_history": 94.7,
+      "mean_prior_applications": 4.71,
+      "median_prior_applications": 4.0,
+      "default_rate_pct": 7.73
+    },
+    {
+      "cohort": "thin file (no bureau)",
+      "applicants": 44020,
+      "pct_with_in_house_history": 94.4,
+      "mean_prior_applications": 3.93,
+      "median_prior_applications": 3.0,
+      "default_rate_pct": 10.12
+    }
+  ]
+}

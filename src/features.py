@@ -33,6 +33,9 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checks  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 INTERIM = ROOT / "data" / "interim"
 PROCESSED = ROOT / "data" / "processed"
@@ -131,6 +134,31 @@ def main() -> int:
     print("\n  for comparison, EXT_SOURCE_3 coverage: thin 3.1%, thick 93.1%")
 
     cov.to_csv(ROOT / "reports" / "mitigation_coverage.csv", index=False)
+
+    # The table above was printed before this guard existed, and printing it
+    # was not enough: EXCLUDED_ENQUIRIES sat in the mitigation set for a while
+    # on a premise that this very table refutes. A number in a 200-line log is
+    # not a check. So every MIT_ feature now has to clear coverage parity on
+    # the cohort it was built for, and the run stops if one does not.
+    for col in (c for c in mit if c.startswith("MIT_")):
+        checks.coverage_parity(df, col)
+
+    # And the guard is proved to fire, rather than assumed to. EXCLUDED_ENQUIRIES
+    # is the feature it was written for, so if it ever passes, the guard has
+    # stopped working and every MIT_ feature above cleared a check that cannot
+    # fail. This is the same reasoning as the layer-separation test in
+    # microfinance-fraud-detection: a check nobody has seen fail is a comment.
+    try:
+        checks.coverage_parity(df, "EXCLUDED_ENQUIRIES")
+    except checks.CheckFailed:
+        print("\n  coverage guard verified: it rejects EXCLUDED_ENQUIRIES, "
+              "the bureau-derived field it was written to catch")
+    else:
+        raise checks.CheckFailed(
+            "the coverage guard passed EXCLUDED_ENQUIRIES, which is "
+            "bureau-derived and must fail it. The guard is not working, so "
+            "no MIT_ feature above has actually been checked."
+        )
     return 0
 
 

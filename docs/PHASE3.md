@@ -1,5 +1,14 @@
 # Phase 3 — The champion model, an explainable scorecard
 
+> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
+> so the loader's row order varied between runs and the train/test split moved
+> with it despite the fixed seed. The order is now pinned and the pipeline has
+> been rebuilt, which changed every measured figure in this document. The
+> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
+> for the list of figures in this file that have not yet been restated from
+> them. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md).
+
 **State: fitted and measured. One known defect, described below, is yours to
 decide about.**
 
@@ -43,7 +52,7 @@ separates almost perfectly usually means something leaked.
 | band | rows | % | default rate | WoE | IV |
 |---|---|---|---|---|---|
 | (missing) | 48,662 | 19.8% | 9.37% | -0.163 | 0.006 |
-| b0 (lowest) | 19,878 | 8.1% | 19.82% | -1.035 | 0.132 |
+| b0 (lowest) | 19,878 | 8.1% | 19.82% | -1.034 | 0.132 |
 | b1 | 19,804 | 8.1% | 12.77% | -0.511 | 0.026 |
 | b2 | 20,013 | 8.1% | 9.40% | -0.167 | 0.002 |
 | b3 | 19,755 | 8.0% | 8.02% | +0.007 | 0.000 |
@@ -80,7 +89,7 @@ to thin-file applicants.
 
 **Nothing scored above 0.5**, so no leakage was flagged.
 
-Selection: 54 of 120 variables cleared IV 0.02. Of those, 28 were dropped for
+Selection: 54 of 121 variables cleared IV 0.02. Of those, 28 were dropped for
 correlating above 0.80 with a stronger variable, since two variables that move
 together are one variable counted twice and make the weights unreadable. **26
 features remain.**

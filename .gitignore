@@ -25,6 +25,11 @@ docs/index.html
 *.duckdb
 outputs/
 
+# --- Pipeline state ---
+# src/run_all.py writes one sentinel per step that exited zero. They are
+# facts about this working tree, not about the project, so they stay local.
+.state/
+
 # --- Scratch and experiments (never committed) ---
 scratch/
 *.tmp

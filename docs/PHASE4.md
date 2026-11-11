@@ -1,5 +1,14 @@
 # Phase 4 — The challenger, LightGBM
 
+> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
+> so the loader's row order varied between runs and the train/test split moved
+> with it despite the fixed seed. The order is now pinned and the pipeline has
+> been rebuilt, which changed every measured figure in this document. The
+> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
+> for the list of figures in this file that have not yet been restated from
+> them. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md).
+
 **State: fitted and compared.**
 
 ```
@@ -80,8 +89,8 @@ substantially from inputs that the cohort this project is about does not have.
 **This hypothesis was tested in Phase 6 and it was wrong.**
 
 It predicted the challenger's advantage would shrink or vanish on thin-file
-applicants. It grew: the challenger beats the scorecard by +0.0198 of AUC on
-thin-file applicants against +0.0139 on thick-file ones.
+applicants. It grew: the challenger beats the scorecard by +0.0197 of AUC on
+thin-file applicants against +0.0140 on thick-file ones.
 
 Leaning on the external scores evidently does not mean depending on them. The
 challenger finds signal in the remaining 121 columns that the banded linear

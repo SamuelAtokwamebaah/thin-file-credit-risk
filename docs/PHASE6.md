@@ -1,5 +1,14 @@
 # Phase 6 — The inclusion test
 
+> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
+> so the loader's row order varied between runs and the train/test split moved
+> with it despite the fixed seed. The order is now pinned and the pipeline has
+> been rebuilt, which changed every measured figure in this document. The
+> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
+> for the list of figures in this file that have not yet been restated from
+> them. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md).
+
 **State: complete. All three sub-tests run.**
 
 ```
@@ -92,8 +101,23 @@ It did the opposite.
 
 | | challenger minus scorecard, AUC |
 |---|---|
-| thin file | **+0.0198** |
-| thick file | +0.0139 |
+| thin file | **+0.0197** |
+| thick file | +0.0140 |
+
+> **Corrected 11 November 2026.** <!-- reconcile-allow: this note quotes the superseded pair and the superseded contrast, which is the whole point of it -->
+> This pair read +0.0198 and +0.0139, which is
+> what you get by rounding each AUC to four places and then subtracting. The
+> difference itself rounds to +0.0197 and +0.0140. Found by `src/reconcile.py`,
+> which could not match either published figure to anything the code had
+> written. The conclusion is unchanged and the contrast is slightly narrower
+> than was published: **0.0058**, against the 0.0059 the rounded pair implied.
+>
+> The first version of this note said 0.0057, by subtracting the two corrected
+> four-decimal figures. That is the same mistake again, one level up. The
+> contrast is the difference of the two full-precision advantages,
+> 0.0057756, which rounds to 0.0058. All three figures are now stored under
+> `challenger_advantage_over_scorecard` in `reports/inclusion_metrics.json`, so
+> none of them can be arrived at by subtracting something already rounded.
 
 The challenger's edge is **larger** on thin-file applicants, not smaller. Gradient
 boosting evidently finds signal in the remaining 121 columns that the banded

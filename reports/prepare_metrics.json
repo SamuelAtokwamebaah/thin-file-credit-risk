@@ -1,0 +1,26 @@
+{
+  "seed": 42,
+  "test_size": 0.2,
+  "application_train_rows": 307511,
+  "train_rows": 246008,
+  "test_rows": 61503,
+  "default_rate": 0.08072881945686496,
+  "default_rate_pct": 8.072881945686495,
+  "repaid_rate_pct": 91.92711805431351,
+  "columns": 126,
+  "raw_columns": 122,
+  "flag_not_employed_rows": 55374,
+  "days_employed_nulls": 55374,
+  "train": {
+    "rows": 246008,
+    "default_rate_pct": 8.07290819810738,
+    "thin_file_pct": 14.326363370296901,
+    "thin_file_secondary_pct": 37.65202757633898
+  },
+  "test": {
+    "rows": 61503,
+    "default_rate_pct": 8.072776937710357,
+    "thin_file_pct": 14.269222639546038,
+    "thin_file_secondary_pct": 37.55914345641676
+  }
+}

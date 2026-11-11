@@ -31,6 +31,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checks  # noqa: E402
 from artefacts import confirm  # noqa: E402
 from scorecard import NOT_FEATURES, ks_statistic  # noqa: E402
 
@@ -74,9 +75,18 @@ def main() -> int:
     train = pd.read_parquet(PROCESSED / "train.parquet")
     test = pd.read_parquet(PROCESSED / "test.parquet")
 
+    checks.split_disjoint(train, test)
+    checks.binary(train)
+    checks.binary(test)
+
     X = as_categorical(train.drop(columns=NOT_FEATURES))
     y = train["TARGET"]
     X_te = as_categorical(test.drop(columns=NOT_FEATURES))
+
+    # The challenger sees 121 raw columns rather than 26 bands, so it is the
+    # model with the most room to pick up a flag it should not have.
+    checks.no_cohort_leak(X, "challenger training matrix")
+    checks.no_cohort_leak(X_te, "challenger test matrix")
     # the test frame must carry the same category vocabulary as train
     for col in X.columns:
         if str(X[col].dtype) == "category":
@@ -102,11 +112,25 @@ def main() -> int:
     p_tr = model.predict(X, num_iteration=model.best_iteration)
     p_te = model.predict(X_te, num_iteration=model.best_iteration)
 
+    imp = pd.DataFrame({
+        "feature": model.feature_name(),
+        "gain": model.feature_importance("gain"),
+    }).sort_values("gain", ascending=False)
+    imp["share_pct"] = (100 * imp["gain"] / imp["gain"].sum()).round(2)
+
     out = {
         "n_features": int(X.shape[1]),
         "best_iteration": int(model.best_iteration),
         "train": {"auc": roc_auc_score(y, p_tr), "ks": ks_statistic(y, p_tr)},
         "test": {"auc": roc_auc_score(y_te, p_te), "ks": ks_statistic(y_te, p_te)},
+        # The share of the challenger's gain that comes from the external
+        # scores. This figure carries the Phase 4 hypothesis and the Phase 6
+        # refutation of it, and until src/reconcile.py went looking it existed
+        # only as a per-feature column in a CSV and a sentence in three
+        # documents. A headline claim needs somewhere a script writes it down.
+        "ext_source_gain_share_pct": float(
+            imp.loc[imp["feature"].str.contains("EXT_SOURCE"), "share_pct"].sum()
+        ),
     }
     for part in ("train", "test"):
         out[part]["gini"] = 2 * out[part]["auc"] - 1
@@ -138,11 +162,6 @@ def main() -> int:
     confirm(MODELS / "challenger.txt", expect_under=MODELS)
     print(f"  saved models/challenger.txt")
 
-    imp = pd.DataFrame({
-        "feature": model.feature_name(),
-        "gain": model.feature_importance("gain"),
-    }).sort_values("gain", ascending=False)
-    imp["share_pct"] = (100 * imp["gain"] / imp["gain"].sum()).round(2)
     imp.to_csv(REPORTS / "challenger_importance.csv", index=False)
 
     print("\n  --- what the challenger leans on ---")
