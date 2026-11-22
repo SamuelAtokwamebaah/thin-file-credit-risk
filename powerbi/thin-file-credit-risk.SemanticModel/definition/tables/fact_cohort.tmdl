@@ -104,13 +104,12 @@ table fact_cohort
 
 	column default_rate_do_not_average
 		dataType: double
+		formatString: 0.0%
 		lineageTag: 01c6b8dc-7f28-4477-bf94-d5a6ac123bfa
 		summarizeBy: sum
 		sourceColumn: default_rate_do_not_average
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column auc_do_not_average
 		dataType: double
@@ -144,13 +143,12 @@ table fact_cohort
 
 	column cutoff_pd
 		dataType: double
+		formatString: 0.00%
 		lineageTag: b62c205b-6c66-4c6b-b102-e10242970615
 		summarizeBy: sum
 		sourceColumn: cutoff_pd
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	partition fact_cohort = m
 		mode: import

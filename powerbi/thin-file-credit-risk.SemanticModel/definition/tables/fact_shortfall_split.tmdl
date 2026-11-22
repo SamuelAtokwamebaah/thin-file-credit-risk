@@ -21,13 +21,12 @@ table fact_shortfall_split
 
 	column share
 		dataType: double
+		formatString: 0.0%
 		lineageTag: f3adb9c3-3e94-488c-aca9-87af56c220ad
 		summarizeBy: sum
 		sourceColumn: share
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	partition fact_shortfall_split = m
 		mode: import

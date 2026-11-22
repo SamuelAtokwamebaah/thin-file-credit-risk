@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "c08cfbd479aa4044b6bf",
+  "position": {
+    "x": 965,
+    "y": 222,
+    "z": 4,
+    "height": 500,
+    "width": 925,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "side"
+                }
+              },
+              "queryRef": "fact_cohort.side",
+              "nativeQueryRef": "Group"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Default rate"
+                }
+              },
+              "queryRef": "fact_cohort.Default rate",
+              "nativeQueryRef": "Default rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Good borrowers refused %"
+                }
+              },
+              "queryRef": "fact_cohort.Good borrowers refused %",
+              "nativeQueryRef": "Good borrowers refused %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Defaulters caught %"
+                }
+              },
+              "queryRef": "fact_cohort.Defaulters caught %",
+              "nativeQueryRef": "Defaulters caught %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "AUC"
+                }
+              },
+              "queryRef": "fact_cohort.AUC",
+              "nativeQueryRef": "AUC"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'The same figures, with how well the model ranks each group'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

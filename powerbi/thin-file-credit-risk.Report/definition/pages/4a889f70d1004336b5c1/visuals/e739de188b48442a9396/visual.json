@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "e739de188b48442a9396",
+  "position": {
+    "x": 1260,
+    "y": 24,
+    "z": 2,
+    "height": 180,
+    "width": 630,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_gap"
+                    }
+                  },
+                  "Property": "Gap verdict"
+                }
+              },
+              "queryRef": "fact_gap.Gap verdict",
+              "nativeQueryRef": "Gap verdict"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Does the 95% interval exclude zero?'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

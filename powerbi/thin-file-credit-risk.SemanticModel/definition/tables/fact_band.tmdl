@@ -44,23 +44,21 @@ table fact_band
 
 	column predicted_rate_do_not_average
 		dataType: double
+		formatString: 0.00%
 		lineageTag: 44e91efe-2606-4c75-95c2-d95a989be3b3
 		summarizeBy: sum
 		sourceColumn: predicted_rate_do_not_average
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column actual_rate_do_not_average
 		dataType: double
+		formatString: 0.00%
 		lineageTag: 94fd14b5-2c2d-4a3d-b069-f0da7cd46ff7
 		summarizeBy: sum
 		sourceColumn: actual_rate_do_not_average
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column defaulters
 		dataType: int64

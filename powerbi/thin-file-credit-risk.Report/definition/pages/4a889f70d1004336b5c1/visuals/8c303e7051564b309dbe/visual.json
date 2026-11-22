@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "8c303e7051564b309dbe",
+  "position": {
+    "x": 30,
+    "y": 24,
+    "z": 0,
+    "height": 180,
+    "width": 600,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Refusal ratio, thin over thick"
+                }
+              },
+              "queryRef": "fact_cohort.Refusal ratio, thin over thick",
+              "nativeQueryRef": "Refusal ratio, thin over thick"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Times as often a GOOD thin-file borrower is refused'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

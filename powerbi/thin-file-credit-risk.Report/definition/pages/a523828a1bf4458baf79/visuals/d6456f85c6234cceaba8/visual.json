@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "d6456f85c6234cceaba8",
+  "position": {
+    "x": 30,
+    "y": 24,
+    "z": 0,
+    "height": 490,
+    "width": 920,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cutoff"
+                    }
+                  },
+                  "Property": "decline_rate"
+                }
+              },
+              "queryRef": "fact_cutoff.decline_rate",
+              "nativeQueryRef": "Decline rate"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cutoff"
+                    }
+                  },
+                  "Property": "Lending forgone per unit avoided"
+                }
+              },
+              "queryRef": "fact_cutoff.Lending forgone per unit avoided",
+              "nativeQueryRef": "Lending forgone per unit avoided"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Good lending given up for every unit of loss avoided. It only rises'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

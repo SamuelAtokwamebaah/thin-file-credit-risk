@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "40e188f06c5145109271",
+  "position": {
+    "x": 30,
+    "y": 24,
+    "z": 0,
+    "height": 170,
+    "width": 600,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_limits_rollup"
+                    }
+                  },
+                  "Property": "Institutions where it observes nothing"
+                }
+              },
+              "queryRef": "fact_limits_rollup.Institutions where it observes nothing",
+              "nativeQueryRef": "Institutions where it observes nothing"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Institutions where it observes NOTHING in the stated reasons'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

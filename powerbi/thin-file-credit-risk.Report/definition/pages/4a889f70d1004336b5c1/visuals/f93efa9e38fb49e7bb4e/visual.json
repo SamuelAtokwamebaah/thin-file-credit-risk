@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "f93efa9e38fb49e7bb4e",
+  "position": {
+    "x": 30,
+    "y": 222,
+    "z": 3,
+    "height": 500,
+    "width": 920,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "side"
+                }
+              },
+              "queryRef": "fact_cohort.side",
+              "nativeQueryRef": "Group"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Good borrowers refused %"
+                }
+              },
+              "queryRef": "fact_cohort.Good borrowers refused %",
+              "nativeQueryRef": "Good borrowers refused %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cohort"
+                    }
+                  },
+                  "Property": "Defaulters caught %"
+                }
+              },
+              "queryRef": "fact_cohort.Defaulters caught %",
+              "nativeQueryRef": "Defaulters caught %"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'One cutoff, both groups: good borrowers refused, and defaulters caught'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

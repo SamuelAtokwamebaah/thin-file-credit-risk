@@ -35,33 +35,30 @@ table fact_gap
 
 	column auc_gap_thick_minus_thin
 		dataType: double
+		formatString: +0.0000;-0.0000;0.0000
 		lineageTag: 848e69fc-a66f-4541-b5fd-668ebd2e650f
 		summarizeBy: sum
 		sourceColumn: auc_gap_thick_minus_thin
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column ci_low
 		dataType: double
+		formatString: +0.0000;-0.0000;0.0000
 		lineageTag: fbd1a07d-7701-4b2c-bbab-c72d89f28009
 		summarizeBy: sum
 		sourceColumn: ci_low
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column ci_high
 		dataType: double
+		formatString: +0.0000;-0.0000;0.0000
 		lineageTag: 2b4dfed9-3b0a-4aea-a7ec-47fb43bd16eb
 		summarizeBy: sum
 		sourceColumn: ci_high
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column interval_excludes_zero
 		dataType: string
@@ -73,23 +70,21 @@ table fact_gap
 
 	column false_positive_rate_ratio_thin_over_thick
 		dataType: double
+		formatString: 0.00
 		lineageTag: 21cc0c70-e0b1-4612-b045-9ef4feb9c9bc
 		summarizeBy: sum
 		sourceColumn: false_positive_rate_ratio_thin_over_thick
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column move_against_the_scorecard
 		dataType: double
+		formatString: +0.0000;-0.0000;0.0000
 		lineageTag: a5641a74-209a-495a-adc4-24b66ba16c86
 		summarizeBy: sum
 		sourceColumn: move_against_the_scorecard
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	partition fact_gap = m
 		mode: import

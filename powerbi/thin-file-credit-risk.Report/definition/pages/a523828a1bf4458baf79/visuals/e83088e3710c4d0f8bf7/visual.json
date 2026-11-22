@@ -1,0 +1,92 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "e83088e3710c4d0f8bf7",
+  "position": {
+    "x": 965,
+    "y": 24,
+    "z": 1,
+    "height": 490,
+    "width": 925,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cutoff"
+                    }
+                  },
+                  "Property": "decline_rate"
+                }
+              },
+              "queryRef": "fact_cutoff.decline_rate",
+              "nativeQueryRef": "Decline rate"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cutoff"
+                    }
+                  },
+                  "Property": "Loss avoided m"
+                }
+              },
+              "queryRef": "fact_cutoff.Loss avoided m",
+              "nativeQueryRef": "Loss avoided m"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cutoff"
+                    }
+                  },
+                  "Property": "Lending turned away m"
+                }
+              },
+              "queryRef": "fact_cutoff.Lending turned away m",
+              "nativeQueryRef": "Lending turned away m"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Both sides of the trade, in millions. Same unit, so one axis'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

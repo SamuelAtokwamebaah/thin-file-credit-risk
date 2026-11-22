@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "5384c344928c4c639108",
+  "position": {
+    "x": 1260,
+    "y": 24,
+    "z": 2,
+    "height": 170,
+    "width": 630,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cause"
+                    }
+                  },
+                  "Property": "Causes this model does not observe"
+                }
+              },
+              "queryRef": "fact_cause.Causes this model does not observe",
+              "nativeQueryRef": "Causes this model does not observe"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Of the ten stated causes, how many it cannot see'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

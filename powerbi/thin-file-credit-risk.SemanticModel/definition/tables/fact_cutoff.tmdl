@@ -21,23 +21,21 @@ table fact_cutoff
 
 	column decline_rate
 		dataType: double
+		formatString: 0%
 		lineageTag: e82d2406-492b-458a-a409-4e8eea3f7ab6
 		summarizeBy: sum
 		sourceColumn: decline_rate
 
 		annotation SummarizationSetBy = Automatic
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	column cutoff_pd
 		dataType: double
+		formatString: 0.00%
 		lineageTag: 67884c89-9b94-4c41-aae3-7dd4f6f1498b
 		summarizeBy: sum
 		sourceColumn: cutoff_pd
 
 		annotation SummarizationSetBy = Automatic
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column refused
 		dataType: int64
