@@ -683,6 +683,57 @@ def phase7_explainability() -> str:
     return table(out, ["---", "---:", "---:", "---:"])
 
 
+def phase7_ltv_test() -> str:
+    """Is the composition effect loan-to-value, or loan size? The bracket."""
+    L = _json("business_metrics.json")["ltv_test"]
+    q = L["permutation"]
+    out = [["each score band split by", "composition term", "share of it removed"]]
+    out.append(["nothing: score bands alone",
+                f"{L['baseline_composition_m']:+,.1f}", "0%"])
+    out.append([f"**loan-to-value**, the ratio of the two amounts ({L['groups']} groups)",
+                f"**{L['ltv_composition_m']:+,.1f}**",
+                f"**{pct(L['ltv_removed_pct'] / 100)}**"])
+    out.append([f"the same labels permuted inside each band, {L['permutations']:,} times",
+                "",
+                f"median {pct(q['median_removed_pct'] / 100)}, 95% range "
+                f"{pct(q['ci_low_pct'] / 100)} to {pct(q['ci_high_pct'] / 100)}"])
+    out.append(["exposure itself, which is the ceiling",
+                f"{L['exposure_composition_m']:+,.1f}",
+                pct(L["exposure_removed_pct"] / 100)])
+    return table(out, ["---", "---:", "---:"])
+
+
+def phase7_ltv_terciles() -> str:
+    """Default rate by within-band loan-to-value tercile, pooled over the bands."""
+    L = _json("business_metrics.json")["ltv_test"]
+    out = [["within-band tercile", "applicants", "mean ratio", "default rate",
+            "mean exposure"]]
+    for r in L["terciles"]:
+        label = f"{r['group']}"
+        if r["group"] == 1:
+            label += " (lowest ratio)"
+        elif r["group"] == len(L["terciles"]):
+            label += " (highest)"
+        out.append([label, f"{r['n']:,}", f"{r['mean_ltv']:.4f}",
+                    pct(r["default_rate"], 2), f"{r['mean_ead']:,.0f}"])
+    return table(out, ["---", "---:", "---:", "---:", "---:"])
+
+
+def phase7_reconciliation() -> str:
+    """The multiplier that brings expected loss up to what happened."""
+    r = _json("business_metrics.json")["reconciliation"]
+    out = [["", "multiplier"]]
+    out.append(["**the whole book**", f"**{r['book']:.4f}**"])
+    for flag, label in ((PRIMARY, "no bureau records"),
+                        (SECONDARY, "two or fewer")):
+        out.append([f"thin-file, {label}", f"{r[flag]['thin']:.4f}"])
+        out.append([f"thick-file, against it", f"{r[flag]['thick']:.4f}"])
+    out.append(["by score band, the narrowest",
+                f"{r['narrowest_band_multiplier']:.4f}"])
+    out.append(["by score band, the widest", f"{r['widest_band_multiplier']:.4f}"])
+    return table(out, ["---", "---:"])
+
+
 def derived() -> dict:
     """Every quantity the documents derive from two or more stored values."""
     sc = _json("scorecard_metrics.json")

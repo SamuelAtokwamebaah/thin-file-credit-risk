@@ -134,7 +134,7 @@ at the first fit, the right sign for "larger means safer".
 What is left over, conditional on that, points the other way. And the scorecard
 had a variable for it.
 
-### Sign discipline removed the one variable that pointed this way
+### Sign discipline removed a variable that was carrying real risk
 
 `AMT_CREDIT` reached the fit. It was not dropped for a weak information value,
 which was 0.0448 and above the floor, and it was not dropped by the correlation
@@ -155,21 +155,71 @@ loan-to-value effect and an ordinary credit risk factor. The sign rule saw a
 contradiction, which it was, and removed the half of it that could not be
 explained.
 
-**That is the same reversal the money is made of.** `AMT_CREDIT` is the only
-one of the six sign-dropped variables that measures exposure, and it is the only
-variable anywhere in the set whose conditional relationship ran in the direction
-the shortfall runs. It is also the one the scorecard is not allowed to keep.
+An earlier draft of this document stopped there and called that the same
+reversal the money is made of. **That was an interpretation read off two
+coefficient signs, which is not a measurement, so it was tested before this
+document was published.** It turned out to be a tenth right.
 
-Two things this does **not** establish. It does not show that restoring
-`AMT_CREDIT` would reduce the shortfall: that needs a fit this project has not
-run, and the direction of a coefficient is not the size of an effect. And it
-does not make sign discipline wrong. The rule exists because an adverse action
-notice has to be explicable to the applicant who receives it, and "your loan was
-declined because you asked for more than the item costs" is explicable while
-"your loan was declined because two correlated amount variables disagree" is
-not. What the rule costs is now stated in two units instead of one: 0.0011 of
-AUC in Phase 3, and a direction this phase can point at inside the 6.2%
-under-pricing without being able to size it.
+### Testing it: the mechanism is loan size, not loan-to-value
+
+| each score band split by | composition term | share of it removed |
+|---|---:|---:|
+| nothing: score bands alone | +64.9 | 0% |
+| **loan-to-value**, the ratio of the two amounts (3 groups) | **+58.9** | **9.3%** |
+| the same labels permuted inside each band, 1,000 times |  | median 0.0%, 95% range -0.5% to 0.6% |
+| exposure itself, which is the ceiling | +6.3 | 90.3% |
+
+The measure is the **ratio** of the two amounts, not their difference. A
+difference between two amounts is larger on larger loans by construction, so a
+test built on it would re-measure loan size and report the answer as
+loan-to-value. Rows with no goods price are dropped, 57 of them, so the baseline
+is restated on the 61,446 that remain.
+
+Three numbers bracket the result, and the middle one is why the test needed
+designing rather than just running. **Cutting finer cells always shrinks the
+composition term**, because each cell's default rate is then fitted to a smaller
+group, so "it went down" proves nothing by itself. Permuting the same group
+labels inside each band gives the floor: identical cell sizes, identical
+arithmetic, association destroyed. That removes a median of 0.0%, with a 95%
+range of -0.5% to 0.6%. Splitting by exposure itself gives the ceiling, 90.3%,
+which is close to tautological because exposure is what the term is made of.
+
+**Loan-to-value removes 9.3%.** That is outside the permutation range, so the
+effect is real rather than an artefact of finer cells, and it is a tenth of the
+term. The 89.3% is loan size conditional on score. It is not the part of the
+loan the purchase does not cover.
+
+### What the test found instead
+
+| within-band tercile | applicants | mean ratio | default rate | mean exposure |
+|---|---:|---:|---:|---:|
+| 1 (lowest ratio) | 20,481 | 0.9996 | 7.09% | 544,148 |
+| 2 | 20,479 | 1.1101 | 7.51% | 641,164 |
+| 3 (highest) | 20,486 | 1.2593 | 9.62% | 608,859 |
+
+Within a score band, default rates run **7.09%, 7.51% and 9.62%** across terciles
+of the ratio. The middle tercile carries the largest mean exposure, 641,164
+against 608,859 in the highest, so that gradient is not loan size wearing a
+different name. Defaulters carry the higher ratio in 10 of the 10 bands.
+
+**So `AMT_CREDIT` at +0.1834 was not noise.** It was carrying conditional default
+risk that nothing else in the model carries, and sign discipline removed it. But
+that is a finding about the **rate**, which is where Phase 5 measures and where
+5.1% of the money error sits. It is not the mechanism behind the 89.3%. Two
+different things were being confused, and the test separated them.
+
+Three things this still does **not** establish. It does not show that restoring
+`AMT_CREDIT` would reduce the shortfall: the direction of a coefficient is not
+the size of an effect, and that needs a fit this project has not run. It does not
+show the gradient above would survive inside a model rather than beside one,
+since `AMT_CREDIT` would be competing with the variables already holding loan
+size. And it does not make sign discipline wrong. The rule exists because an
+adverse action notice has to be explicable to the applicant who receives it, and
+"your loan was declined because you asked for more than the item costs" is
+explicable while "your loan was declined because two correlated amount variables
+disagree" is not. What the rule costs is now stated in two units rather than
+one: 0.0011 of test AUC in Phase 3, and a measured default gradient it declines
+to use here.
 
 **A PD model fitted to minimise error in counts is not fitted to minimise error
 in money.** That is the general form of it, and it is a property of the
@@ -323,6 +373,57 @@ is clear in counts and smaller in money than the counts suggest.
 remains the champion for the reason Phase 4 gave, which is that an adverse action
 notice has to be explicable to the applicant who receives it, and that reason is
 not a number in this table.
+
+## The correction a risk team would actually apply
+
+Everything above is a measurement. This section is the one practical thing that
+follows from it, and it needs no refit.
+
+| | multiplier |
+|---|---:|
+| **the whole book** | **1.0617** |
+| thin-file, no bureau records | 1.0832 |
+| thick-file, against it | 1.0574 |
+| thin-file, two or fewer | 1.0631 |
+| thick-file, against it | 1.0607 |
+| by score band, the narrowest | 1.0013 |
+| by score band, the widest | 1.1340 |
+
+Scale expected loss by 1.0617 and it reconciles to what this book actually lost.
+That is what a credit risk function does on the Monday after reading the rest of
+this document: the provision is wrong by a measured amount in a known direction,
+so the provision gets scaled and the difference gets booked. Refitting the model
+is next quarter's work; the balance sheet is this week's.
+
+Three things have to travel with that number, and the third is the one that
+matters most.
+
+**One factor is the wrong shape.** It runs from 1.0013 to 1.1340 across the ten
+score bands and from 1.0574 to 1.0832 across the primary cohorts. A single
+book-level multiplier under-corrects the thin-file book and over-corrects the
+thick-file one, which is to say it moves the total to the right place by making
+two of its parts more wrong than they were. Per-band factors are the better
+shape and the thinner evidence, since each rests on a tenth of the data.
+
+**It is in-sample for the correction.** The multiplier is measured on the same
+book it corrects, so of course it reconciles. That is not a validation; it is an
+identity. The honest claim is that this book was under-priced by this much, not
+that the next one will be.
+
+**And nothing in this dataset can say whether it holds next year.** Phase 5
+refused to report a near-zero PSI as evidence of stability, for the reason that
+`application_train` and `application_test` were split at random from the same
+population at the same moment. The same refusal applies with more force here. A
+scaling factor estimated once and applied forward is exactly the kind of
+correction that fails quietly when the population moves, and this dataset carries
+no application date, so there is no way to test it.
+
+**What it does not change: any decision.** Scaling every PD by one constant does
+not reorder applicants, so the cutoff analysis above is untouched, as is who gets
+approved. It changes pricing, provisioning and capital, which is where expected
+loss is actually used. A reader looking for a number that changes the approvals
+should look at the sign-discipline section instead, and then at the fit this
+project has not run.
 
 ## What this phase does not say
 

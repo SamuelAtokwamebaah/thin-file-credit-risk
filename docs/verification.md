@@ -18,15 +18,15 @@ The tally, at 22 November 2026:
 | caught by | entries |
 |---|---:|
 | an automated reconciliation of documents against stored outputs | 6 |
-| deliberately testing a premise against the data | 2 |
+| deliberately testing a premise against the data | 3 |
 | reading the repository as a stranger would | 3 |
 | something visibly breaking | 2 |
 | a claim declared unverified, then verified | 1 |
 | restating the documents from the stores after a fix | 2 |
 | computing the same quantity in a second unit | 1 |
 
-The ratio is the point. Twelve of seventeen were found by checking rather than by
-anything failing, and the five that were not would each have been caught by a
+The ratio is the point. Thirteen of eighteen were found by checking rather than
+by anything failing, and the five that were not would each have been caught by a
 check the project did not have at the time.
 
 > **The row above reading 2 for "something visibly breaking" read 1 until
@@ -218,6 +218,41 @@ external scores are absent, is an interpretation of a refutation and is labelled
 as one.
 
 ---
+
+### 18. An interpretation that was a tenth right
+
+`docs/PHASE7.md` found that 89.3% of the book's under-pricing is the defaulters
+inside a score band carrying larger loans than the band's average. Looking for
+the mechanism, a draft of that section read two coefficients, `AMT_GOODS_PRICE`
+at -0.6439 and `AMT_CREDIT` at +0.1834, and offered loan-to-value: the part of
+the credit the purchase does not cover. It is a plausible story, it is an
+ordinary credit risk factor, and it was written as the explanation.
+
+It was two coefficient signs. Tested on 22 November 2026, before the document
+was published, splitting each score band by the ratio of the two amounts removes
+**9.3%** of the composition term. Permuting the same labels removes a median of
+0.0%, so 9.3% is real rather than an artefact of cutting finer cells. Splitting
+by exposure itself removes 90.3%. The mechanism is loan size conditional on
+score. Loan-to-value is a tenth of it.
+
+**What the test found instead was worth more than what it refuted.** Within a
+score band, default rates run 7.09%, 7.51% and 9.62% across terciles of that
+ratio, and the defaulters carry the higher ratio in 10 of the 10 bands. So
+`AMT_CREDIT` was carrying real conditional risk when sign discipline dropped it,
+which `docs/PHASE3.md` had called small enough to be noise. The test refuted the
+claim it was built to check and established a different one.
+
+**What it would have cost.** A confident causal story in a published document,
+wrong by a factor of ten, sitting under a set of figures that are all correct.
+`src/reconcile.py` would have passed it without comment, because every number in
+the paragraph was right. Only the sentence joining them was wrong.
+
+**The lesson.** This project's rule is that no number appears in a document
+which the code does not produce. The rule has a gap, and this entry is what the
+gap looks like: a mechanism is not a number. An explanation assembled from
+correct figures needs its own test, and the test needs a null, because the
+obvious version of this one would have "confirmed" loan-to-value by cutting
+finer cells and reporting that the term went down.
 
 ## Caught by reading the repository as a stranger would
 

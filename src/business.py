@@ -87,6 +87,8 @@ POLICY = DECLINE_RATE
 DECLINE_RATES = (0.00, 0.02, 0.05, POLICY, 0.15, 0.20, 0.25, 0.30)
 
 BOOTSTRAP = 1000
+PERMUTATIONS = 1000   # for the loan-to-value test, which needs a null, not an interval
+LTV_GROUPS = 3
 BOOK_BANDS = 10     # as Phase 5
 COHORT_BANDS = 5    # as Phase 6, because the thin cohort is 8,776 rows
 
@@ -290,6 +292,149 @@ def decomposition(y: np.ndarray, p: np.ndarray, ead: np.ndarray,
     return {"by_band": rows, "total": totals}
 
 
+def composition_term(y: np.ndarray, ead: np.ndarray, cells: np.ndarray,
+                     lgd: float = LGD) -> float:
+    """The `D - C` term of the decomposition, over whatever cells are given.
+
+    Inside each cell: the loss the defaulters actually carried, minus the loss
+    the cell's own default rate applied flat to the cell's exposure. It is
+    zero when the defaulters in a cell are an average-sized sample of it.
+
+    Cutting finer cells always shrinks this, because each cell's rate is
+    fitted to a smaller group. That is why the test below needs a permutation
+    null and not just a before-and-after number.
+    """
+    total = 0.0
+    for cell in np.unique(cells):
+        mk = cells == cell
+        total += (lgd * ead[mk & (y == 1)].sum()
+                  - y[mk].mean() * lgd * ead[mk].sum())
+    return m(total)
+
+
+def split_within(values: np.ndarray, by: np.ndarray, k: int) -> np.ndarray:
+    """A k-way equal-sized split of `values`, computed inside each `by` cell."""
+    out = np.empty(len(values), dtype=int)
+    s = pd.Series(np.asarray(values))
+    for cell in np.unique(by):
+        mk = by == cell
+        out[mk] = pd.qcut(s[mk].rank(method="first"), k, labels=False).to_numpy()
+    return out
+
+
+def ltv_test(test: pd.DataFrame, p: np.ndarray, bands: int = BOOK_BANDS,
+             k: int = LTV_GROUPS, perms: int = PERMUTATIONS) -> dict:
+    """Is the composition effect a loan-to-value effect, or is it loan size?
+
+    docs/PHASE7.md read two coefficient signs and offered loan-to-value as the
+    mechanism: `AMT_CREDIT` above `AMT_GOODS_PRICE` is the part of the loan the
+    purchase does not cover. That was an interpretation, not a measurement, so
+    this tests it.
+
+    The measure is the RATIO of the two amounts, not their difference. The
+    difference is larger on larger loans by construction, so a test built on it
+    would re-measure loan size and call the answer loan-to-value.
+
+    Three numbers bracket the result. Splitting each score band by exposure
+    itself is the ceiling, because exposure is what the term is made of.
+    Permuting the group labels inside each band is the floor: same cell sizes,
+    same arithmetic, association destroyed. Loan-to-value sits somewhere
+    between, and where it sits is the answer.
+    """
+    y = test["TARGET"].to_numpy()
+    ead = test[EAD_COLUMN].to_numpy(dtype=float)
+    goods = test["AMT_GOODS_PRICE"].to_numpy(dtype=float)
+    band = pd.qcut(pd.Series(p).rank(method="first"), bands, labels=False).to_numpy() + 1
+
+    usable = ~np.isnan(goods) & (goods > 0)
+    out: dict = {
+        "rows_total": int(len(y)),
+        "rows_missing_goods_price": int((~usable).sum()),
+        "rows_used": int(usable.sum()),
+        "ltv_measure": "AMT_CREDIT / AMT_GOODS_PRICE, a ratio so that the test "
+                       "cannot answer loan size by accident",
+        "groups": k,
+        "permutations": perms,
+    }
+    y, ead, band = y[usable], ead[usable], band[usable]
+    ltv = ead / goods[usable]
+
+    base = composition_term(y, ead, band)
+    out["baseline_composition_m"] = base
+
+    g_ltv = split_within(ltv, band, k)
+    g_ead = split_within(ead, band, k)
+    for label, groups in (("ltv", g_ltv), ("exposure", g_ead)):
+        v = composition_term(y, ead, band * 10 + groups)
+        out[f"{label}_composition_m"] = v
+        out[f"{label}_removed_pct"] = (base - v) / base * 100
+
+    rng = np.random.default_rng(SEED)
+    removed = np.empty(perms)
+    for i in range(perms):
+        g = g_ltv.copy()
+        for cell in np.unique(band):
+            mk = band == cell
+            g[mk] = rng.permutation(g[mk])
+        removed[i] = (base - composition_term(y, ead, band * 10 + g)) / base * 100
+    lo, hi = np.percentile(removed, [2.5, 97.5])
+    out["permutation"] = {
+        "median_removed_pct": float(np.median(removed)),
+        "ci_low_pct": float(lo),
+        "ci_high_pct": float(hi),
+    }
+    out["ltv_beats_permutation"] = bool(out["ltv_removed_pct"] > hi)
+
+    # the legible version of the same thing: a rate gradient, pooled over bands
+    out["terciles"] = []
+    for grp in range(k):
+        mk = g_ltv == grp
+        out["terciles"].append({
+            "group": grp + 1,
+            "n": int(mk.sum()),
+            "mean_ltv": float(ltv[mk].mean()),
+            "default_rate": float(y[mk].mean()),
+            "mean_ead": float(ead[mk].mean()),
+        })
+
+    out["by_band"] = []
+    for b in np.unique(band):
+        mk = band == b
+        d = float(ltv[mk & (y == 1)].mean())
+        o = float(ltv[mk & (y == 0)].mean())
+        out["by_band"].append({"band": int(b), "mean_ltv_default": d,
+                               "mean_ltv_good": o, "diff": d - o})
+    out["bands_where_defaulters_have_higher_ltv"] = sum(
+        1 for r in out["by_band"] if r["diff"] > 0)
+    return out
+
+
+def reconciliation(out: dict) -> dict:
+    """The multiplier that brings expected loss up to what actually happened.
+
+    This is what a risk team does on the Monday after reading the rest of this
+    file, and it needs no refit. It is also measured on the book it corrects,
+    which makes it in-sample for the correction: see the caveat in
+    docs/PHASE7.md, which is the same caveat Phase 5 attaches to PSI.
+    """
+    r: dict = {"book": out["book"]["realised_loss_m"] / out["book"]["expected_loss_m"]}
+    for flag in ("THIN_FILE", "THIN_FILE_SECONDARY"):
+        r[flag] = {
+            side: out[flag][side]["realised_loss_m"]
+            / out[flag][side]["expected_loss_m"]
+            for side in ("thin", "thick")
+        }
+        r[flag]["thin_over_thick"] = r[flag]["thin"] / r[flag]["thick"]
+    r["by_band"] = [
+        {"band": row["band"],
+         "multiplier": row["realised_loss_m"] / row["expected_loss_m"]}
+        for row in out["band_losses"]
+    ]
+    r["widest_band_multiplier"] = max(b["multiplier"] for b in r["by_band"])
+    r["narrowest_band_multiplier"] = min(b["multiplier"] for b in r["by_band"])
+    return r
+
+
 def main() -> int:
     test = pd.read_parquet(PROCESSED / "test.parquet")
     y = test["TARGET"].to_numpy()
@@ -466,6 +611,44 @@ def main() -> int:
                 y[mask], p[mask], ead[mask], COHORT_BANDS)
             out[flag][side]["decomposition"] = decomposition(
                 y[mask], p[mask], ead[mask], COHORT_BANDS)
+
+    # ---- is that mechanism loan-to-value, or just loan size? -----------------
+    print("\n  --- the composition effect: loan-to-value, or loan size? ---")
+    out["ltv_test"] = ltv_test(test, p)
+    L = out["ltv_test"]
+    print(f"  {L['rows_used']:,} rows; {L['rows_missing_goods_price']} dropped for "
+          f"a missing goods price")
+    print(f"  baseline composition term, score bands only      "
+          f"{L['baseline_composition_m']:>+8.3f}m")
+    print(f"  bands split by loan-to-value ({L['groups']} groups)         "
+          f"{L['ltv_composition_m']:>+8.3f}m  removes "
+          f"{L['ltv_removed_pct']:>5.1f}%")
+    print(f"  bands split by exposure itself, the ceiling      "
+          f"{L['exposure_composition_m']:>+8.3f}m  removes "
+          f"{L['exposure_removed_pct']:>5.1f}%")
+    q = L["permutation"]
+    print(f"  permuting the same labels, {L['permutations']:,} times: removes a median "
+          f"of {q['median_removed_pct']:.1f}%, 95% range "
+          f"[{q['ci_low_pct']:.1f}%, {q['ci_high_pct']:.1f}%]")
+    print(f"  -> loan-to-value is {'real but small' if L['ltv_beats_permutation'] else 'not demonstrated'}: "
+          f"it beats the null and explains a tenth of the term, not the term")
+    print(f"  within-band default rate by loan-to-value tercile: "
+          + ", ".join(f"{100*r['default_rate']:.2f}%" for r in L["terciles"]))
+    print(f"  defaulters carry the higher ratio in "
+          f"{L['bands_where_defaulters_have_higher_ltv']} of the {BOOK_BANDS} bands")
+
+    # ---- what a risk team would do about all of it ---------------------------
+    out["reconciliation"] = reconciliation(out)
+    rec = out["reconciliation"]
+    print("\n  --- the multiplier that reconciles expected loss to realised ---")
+    print(f"  whole book {rec['book']:.4f}")
+    for flag in ("THIN_FILE", "THIN_FILE_SECONDARY"):
+        print(f"  {flag:<20} thin {rec[flag]['thin']:.4f}  "
+              f"thick {rec[flag]['thick']:.4f}  "
+              f"ratio {rec[flag]['thin_over_thick']:.4f}")
+    print(f"  by band it runs from {rec['narrowest_band_multiplier']:.4f} to "
+          f"{rec['widest_band_multiplier']:.4f}, so one book-level number is a "
+          f"convenience and not a correction")
 
     # ---- the price of explainability, in money -------------------------------
     # Phase 4 priced the scorecard's readability at 0.0148 of AUC. That is not a

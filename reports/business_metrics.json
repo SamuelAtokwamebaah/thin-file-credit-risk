@@ -1208,6 +1208,168 @@
       "pd_size_tilt_share_pct": 5.599570852876437
     }
   },
+  "ltv_test": {
+    "rows_total": 61503,
+    "rows_missing_goods_price": 57,
+    "rows_used": 61446,
+    "ltv_measure": "AMT_CREDIT / AMT_GOODS_PRICE, a ratio so that the test cannot answer loan size by accident",
+    "groups": 3,
+    "permutations": 1000,
+    "baseline_composition_m": 64.88722913290002,
+    "ltv_composition_m": 58.879212811213684,
+    "ltv_removed_pct": 9.25916609781703,
+    "exposure_composition_m": 6.304046594936106,
+    "exposure_removed_pct": 90.28461119517934,
+    "permutation": {
+      "median_removed_pct": 0.02465400775122898,
+      "ci_low_pct": -0.4762108095255746,
+      "ci_high_pct": 0.6207285386437159
+    },
+    "ltv_beats_permutation": true,
+    "terciles": [
+      {
+        "group": 1,
+        "n": 20481,
+        "mean_ltv": 0.9996042001106803,
+        "default_rate": 0.07094380157218885,
+        "mean_ead": 544148.0541233338
+      },
+      {
+        "group": 2,
+        "n": 20479,
+        "mean_ltv": 1.1101126047055008,
+        "default_rate": 0.0751013233068021,
+        "mean_ead": 641164.1161189511
+      },
+      {
+        "group": 3,
+        "n": 20486,
+        "mean_ltv": 1.2593381256745713,
+        "default_rate": 0.09616323342770673,
+        "mean_ead": 608859.0459094015
+      }
+    ],
+    "by_band": [
+      {
+        "band": 1,
+        "mean_ltv_default": 1.1035191598843443,
+        "mean_ltv_good": 1.0957364623142938,
+        "diff": 0.007782697570050567
+      },
+      {
+        "band": 2,
+        "mean_ltv_default": 1.1230565737701614,
+        "mean_ltv_good": 1.105232918349288,
+        "diff": 0.017823655420873497
+      },
+      {
+        "band": 3,
+        "mean_ltv_default": 1.1350289310955533,
+        "mean_ltv_good": 1.1108619905748547,
+        "diff": 0.024166940520698565
+      },
+      {
+        "band": 4,
+        "mean_ltv_default": 1.1409856890145889,
+        "mean_ltv_good": 1.116571266120323,
+        "diff": 0.024414422894265764
+      },
+      {
+        "band": 5,
+        "mean_ltv_default": 1.1427187752824428,
+        "mean_ltv_good": 1.1197669174675766,
+        "diff": 0.022951857814866194
+      },
+      {
+        "band": 6,
+        "mean_ltv_default": 1.1327996788774695,
+        "mean_ltv_good": 1.1216366636436235,
+        "diff": 0.011163015233845996
+      },
+      {
+        "band": 7,
+        "mean_ltv_default": 1.142657379436836,
+        "mean_ltv_good": 1.1294354769008932,
+        "diff": 0.013221902535942798
+      },
+      {
+        "band": 8,
+        "mean_ltv_default": 1.1421420705330019,
+        "mean_ltv_good": 1.1330070748666752,
+        "diff": 0.009134995666326695
+      },
+      {
+        "band": 9,
+        "mean_ltv_default": 1.1568227076161055,
+        "mean_ltv_good": 1.1332596370139247,
+        "diff": 0.02356307060218077
+      },
+      {
+        "band": 10,
+        "mean_ltv_default": 1.1785249587716418,
+        "mean_ltv_good": 1.1472493715743004,
+        "diff": 0.03127558719734136
+      }
+    ],
+    "bands_where_defaulters_have_higher_ltv": 10
+  },
+  "reconciliation": {
+    "book": 1.0616553718307724,
+    "THIN_FILE": {
+      "thin": 1.083212713779115,
+      "thick": 1.057441939044276,
+      "thin_over_thick": 1.0243708649934302
+    },
+    "THIN_FILE_SECONDARY": {
+      "thin": 1.0631111955910117,
+      "thick": 1.0607154310050082,
+      "thin_over_thick": 1.0022586308410104
+    },
+    "by_band": [
+      {
+        "band": 1,
+        "multiplier": 1.0555987722976818
+      },
+      {
+        "band": 2,
+        "multiplier": 1.0827622050600625
+      },
+      {
+        "band": 3,
+        "multiplier": 1.1208480020801983
+      },
+      {
+        "band": 4,
+        "multiplier": 1.0682933674010067
+      },
+      {
+        "band": 5,
+        "multiplier": 1.0013459029901592
+      },
+      {
+        "band": 6,
+        "multiplier": 1.0324614740221458
+      },
+      {
+        "band": 7,
+        "multiplier": 1.1339936309074228
+      },
+      {
+        "band": 8,
+        "multiplier": 1.0054684521893709
+      },
+      {
+        "band": 9,
+        "multiplier": 1.0445389428254988
+      },
+      {
+        "band": 10,
+        "multiplier": 1.0818246995615441
+      }
+    ],
+    "widest_band_multiplier": 1.1339936309074228,
+    "narrowest_band_multiplier": 1.0013459029901592
+  },
   "challenger_at_policy": {
     "cutoff_pd": 0.18135827257354853,
     "refused_n": 6151,

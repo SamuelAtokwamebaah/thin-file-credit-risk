@@ -158,9 +158,11 @@ negative", not because that weight means anything.
 **One of those five was not noise, and it took until Phase 7 to see it.**
 `AMT_CREDIT` at +0.1253 is small as a coefficient and small in AUC. In money it
 is not: [Phase 7](PHASE7.md) finds this book under-priced by 6.2%, and
-`AMT_CREDIT` is the only one of these six that measures exposure, and the only
-variable in the set whose conditional relationship ran in the direction of that
-error. Dropping it remains correct for the reason given
+`AMT_CREDIT` is the only one of these six that measures exposure, and Phase 7
+measures what it was carrying: within a single score band, default rates run
+7.09%, 7.51% and 9.62% across terciles of `AMT_CREDIT / AMT_GOODS_PRICE`, and
+the defaulters carry the higher ratio in 10 of the 10 bands. That is conditional
+risk no other variable in this model holds. Dropping it remains correct for the reason given
 above. What changed is that the cost of the rule is now stated in two units
 rather than one.
 
