@@ -1,0 +1,8 @@
+relationship AutoDetected_3c578e0b-e3dc-4616-8af3-c03869f61f3f
+	fromColumn: fact_cohort.model_key
+	toColumn: dim_model.model_key
+
+relationship AutoDetected_e98b73e6-7204-4d21-8c62-e25600737957
+	fromColumn: fact_gap.model_key
+	toColumn: dim_model.model_key
+

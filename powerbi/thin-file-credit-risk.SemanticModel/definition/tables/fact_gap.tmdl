@@ -1,0 +1,105 @@
+table fact_gap
+	lineageTag: d0c3fd9b-844f-45d5-88e5-644b04d65985
+
+	/// Thick-file AUC minus thin-file AUC. Positive means the model ranks the
+	/// thin-file group worse. Blank unless one row is in scope.
+	measure 'Ranking gap' = IF ( COUNTROWS ( fact_gap ) = 1, MAX ( fact_gap[auc_gap_thick_minus_thin] ), BLANK () )
+		formatString: +0.0000;-0.0000;0.0000
+		lineageTag: 60f9d290-a7bf-45db-9b65-f5e113a49e3a
+
+	/// Real when the 95% bootstrap interval excludes zero. Otherwise no
+	/// difference was demonstrated, which is not the same as no difference.
+	measure 'Gap verdict' =
+			IF (
+			COUNTROWS ( fact_gap ) = 1,
+			IF ( MAX ( fact_gap[interval_excludes_zero] ) = "yes", "real", "not demonstrated" ),
+			BLANK ()
+			)
+		lineageTag: 61defff7-756c-4503-ba02-15ac54f72594
+
+	column cohort_definition
+		dataType: string
+		lineageTag: dec453cc-6c53-468f-b4e8-98cbb0a2afe5
+		summarizeBy: none
+		sourceColumn: cohort_definition
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_key
+		dataType: string
+		lineageTag: 4411a006-9dd8-4c88-9f93-45b25904a682
+		summarizeBy: none
+		sourceColumn: model_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column auc_gap_thick_minus_thin
+		dataType: double
+		lineageTag: 848e69fc-a66f-4541-b5fd-668ebd2e650f
+		summarizeBy: sum
+		sourceColumn: auc_gap_thick_minus_thin
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ci_low
+		dataType: double
+		lineageTag: fbd1a07d-7701-4b2c-bbab-c72d89f28009
+		summarizeBy: sum
+		sourceColumn: ci_low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ci_high
+		dataType: double
+		lineageTag: 2b4dfed9-3b0a-4aea-a7ec-47fb43bd16eb
+		summarizeBy: sum
+		sourceColumn: ci_high
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column interval_excludes_zero
+		dataType: string
+		lineageTag: 140bd0f4-5d6a-4f22-9aac-b054dec584c1
+		summarizeBy: none
+		sourceColumn: interval_excludes_zero
+
+		annotation SummarizationSetBy = Automatic
+
+	column false_positive_rate_ratio_thin_over_thick
+		dataType: double
+		lineageTag: 21cc0c70-e0b1-4612-b045-9ef4feb9c9bc
+		summarizeBy: sum
+		sourceColumn: false_positive_rate_ratio_thin_over_thick
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column move_against_the_scorecard
+		dataType: double
+		lineageTag: a5641a74-209a-495a-adc4-24b66ba16c86
+		summarizeBy: sum
+		sourceColumn: move_against_the_scorecard
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_gap = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_gap.csv"),[Delimiter=",", Columns=8, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"cohort_definition", type text}, {"model_key", type text}, {"auc_gap_thick_minus_thin", type number}, {"ci_low", type number}, {"ci_high", type number}, {"interval_excludes_zero", type text}, {"false_positive_rate_ratio_thin_over_thick", type number}, {"move_against_the_scorecard", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

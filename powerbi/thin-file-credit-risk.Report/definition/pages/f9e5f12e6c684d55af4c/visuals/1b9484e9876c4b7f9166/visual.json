@@ -1,0 +1,93 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "1b9484e9876c4b7f9166",
+  "position": {
+    "x": 945,
+    "y": 212,
+    "z": 4,
+    "height": 500,
+    "width": 945,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cause"
+                    }
+                  },
+                  "Property": "cause"
+                }
+              },
+              "queryRef": "fact_cause.cause",
+              "nativeQueryRef": "cause"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_cause"
+                        }
+                      },
+                      "Property": "institutions_citing_it"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_cause.institutions_citing_it)",
+              "nativeQueryRef": "Sum of institutions_citing_it"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cause"
+                    }
+                  },
+                  "Property": "observed_by_this_model"
+                }
+              },
+              "queryRef": "fact_cause.observed_by_this_model",
+              "nativeQueryRef": "observed_by_this_model"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'And whether a borrower-level credit model observes it'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

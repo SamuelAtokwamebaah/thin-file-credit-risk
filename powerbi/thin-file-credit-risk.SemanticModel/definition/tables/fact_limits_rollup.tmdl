@@ -1,0 +1,119 @@
+table fact_limits_rollup
+	lineageTag: c65357d6-196f-4bd6-85e9-c10a3a65da79
+
+	/// Institutions where none of the stated reasons is one this model observes.
+	/// Counts institutions, not causes, so no measure over fact_cause can reach
+	/// it.
+	measure 'Institutions where it observes nothing' = MAX ( fact_limits_rollup[institutions_with_none] )
+		formatString: 0
+		lineageTag: 0330b3eb-4152-4b8d-8bb7-32258cc68c99
+
+	/// The savings and loans companies and finance houses whose licences were
+	/// revoked on 16 August 2019.
+	measure 'Institutions total' = MAX ( fact_limits_rollup[institutions] )
+		formatString: 0
+		lineageTag: af0ae077-6866-4bd6-9e25-b03c3e147766
+
+	column institutions
+		dataType: int64
+		formatString: 0
+		lineageTag: b11e477e-16ef-46be-b7ac-05e9e31abe4a
+		summarizeBy: sum
+		sourceColumn: institutions
+
+		annotation SummarizationSetBy = Automatic
+
+	column causes_total
+		dataType: int64
+		formatString: 0
+		lineageTag: a793bb37-d061-41c5-b198-ca5827f835a9
+		summarizeBy: sum
+		sourceColumn: causes_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column causes_partly_observed
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a6463c2-4f9a-46d0-b716-f134532a9c87
+		summarizeBy: sum
+		sourceColumn: causes_partly_observed
+
+		annotation SummarizationSetBy = Automatic
+
+	column causes_not_observed
+		dataType: int64
+		formatString: 0
+		lineageTag: 790f95e8-3950-41a4-aa40-0b969c8d2b67
+		summarizeBy: sum
+		sourceColumn: causes_not_observed
+
+		annotation SummarizationSetBy = Automatic
+
+	column institutions_with_a_cause_observed
+		dataType: int64
+		formatString: 0
+		lineageTag: 33e2f8dd-9d74-4776-9748-a58b6c1d00a5
+		summarizeBy: sum
+		sourceColumn: institutions_with_a_cause_observed
+
+		annotation SummarizationSetBy = Automatic
+
+	column institutions_with_none
+		dataType: int64
+		formatString: 0
+		lineageTag: 34397bde-8644-4383-8c96-531ca4262021
+		summarizeBy: sum
+		sourceColumn: institutions_with_none
+
+		annotation SummarizationSetBy = Automatic
+
+	column bad_book_without_related_party
+		dataType: int64
+		formatString: 0
+		lineageTag: 6a87c408-65d1-44d5-b364-208453265c78
+		summarizeBy: sum
+		sourceColumn: bad_book_without_related_party
+
+		annotation SummarizationSetBy = Automatic
+
+	column related_party_cited
+		dataType: int64
+		formatString: 0
+		lineageTag: 5d9e0916-9be4-49ae-ad6b-a8d680802f36
+		summarizeBy: sum
+		sourceColumn: related_party_cited
+
+		annotation SummarizationSetBy = Automatic
+
+	column misreporting_among_related_party
+		dataType: int64
+		formatString: 0
+		lineageTag: 75f4a829-0907-4387-9619-30262ef557ba
+		summarizeBy: sum
+		sourceColumn: misreporting_among_related_party
+
+		annotation SummarizationSetBy = Automatic
+
+	column mean_causes_per_institution
+		dataType: double
+		lineageTag: 45664c61-f027-43f8-8813-29b54259b8f4
+		summarizeBy: sum
+		sourceColumn: mean_causes_per_institution
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_limits_rollup = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_limits_rollup.csv"),[Delimiter=",", Columns=10, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"institutions", Int64.Type}, {"causes_total", Int64.Type}, {"causes_partly_observed", Int64.Type}, {"causes_not_observed", Int64.Type}, {"institutions_with_a_cause_observed", Int64.Type}, {"institutions_with_none", Int64.Type}, {"bad_book_without_related_party", Int64.Type}, {"related_party_cited", Int64.Type}, {"misreporting_among_related_party", Int64.Type}, {"mean_causes_per_institution", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

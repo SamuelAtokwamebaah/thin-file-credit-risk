@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "thin-file-credit-risk"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8e589a0e-d731-4a6d-839d-56cc137dbc20"
+  }
+}

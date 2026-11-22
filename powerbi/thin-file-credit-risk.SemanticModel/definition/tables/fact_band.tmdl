@@ -1,0 +1,135 @@
+table fact_band
+	lineageTag: 37e90464-c469-4239-8247-9be9641cb1aa
+
+	/// PD times LGD times EAD. LGD is assumed at 45% and EAD is proxied by the
+	/// amount at origination: both are assumptions, not measurements.
+	measure 'Expected loss m' = SUM ( fact_band[expected_loss_m] )
+		formatString: #,0.0
+		lineageTag: 0f019472-ab45-4d55-88b0-db0e69bb41d3
+
+	/// LGD times the exposure of the borrowers who actually defaulted, on the
+	/// same two assumptions.
+	measure 'Realised loss m' = SUM ( fact_band[realised_loss_m] )
+		formatString: #,0.0
+		lineageTag: 87760782-77c2-4557-b8c3-2ff38e49909d
+
+	/// What the book lost beyond what the model expected.
+	measure 'Shortfall m' = [Realised loss m] - [Expected loss m]
+		formatString: +#,0.0;-#,0.0;0.0
+		lineageTag: b2032f01-0387-4f6b-b0fe-8a7749a9f331
+
+	/// The under-pricing as a share of expected loss. Only a twentieth of it is
+	/// the calibration error a rates report would show.
+	measure 'Shortfall % of expected' = DIVIDE ( [Shortfall m], [Expected loss m] )
+		formatString: 0.0%
+		lineageTag: edf1761e-8db2-426f-b932-0a769f6b9f72
+
+	column band
+		dataType: int64
+		formatString: 0
+		lineageTag: fda35cb2-6930-4a96-85bc-440214c25faa
+		summarizeBy: sum
+		sourceColumn: band
+
+		annotation SummarizationSetBy = Automatic
+
+	column applicants
+		dataType: int64
+		formatString: 0
+		lineageTag: 51fde548-e83a-4552-bc4b-23f6a2721c90
+		summarizeBy: sum
+		sourceColumn: applicants
+
+		annotation SummarizationSetBy = Automatic
+
+	column predicted_rate_do_not_average
+		dataType: double
+		lineageTag: 44e91efe-2606-4c75-95c2-d95a989be3b3
+		summarizeBy: sum
+		sourceColumn: predicted_rate_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column actual_rate_do_not_average
+		dataType: double
+		lineageTag: 94fd14b5-2c2d-4a3d-b069-f0da7cd46ff7
+		summarizeBy: sum
+		sourceColumn: actual_rate_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column defaulters
+		dataType: int64
+		formatString: 0
+		lineageTag: d3eb633d-50cc-42af-ac3b-c2db8bf7fa41
+		summarizeBy: sum
+		sourceColumn: defaulters
+
+		annotation SummarizationSetBy = Automatic
+
+	column gap_pp_do_not_average
+		dataType: double
+		lineageTag: 9016e9a0-161d-4e88-9f04-13fef0f08510
+		summarizeBy: sum
+		sourceColumn: gap_pp_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column exposure_m
+		dataType: double
+		lineageTag: 7e57113b-1c82-4260-b377-fbd85a3372dc
+		summarizeBy: sum
+		sourceColumn: exposure_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column expected_loss_m
+		dataType: double
+		lineageTag: 280d014e-0254-48ac-a82e-80b2010eb533
+		summarizeBy: sum
+		sourceColumn: expected_loss_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column realised_loss_m
+		dataType: double
+		lineageTag: 74ae44d5-b9b7-43f1-9d72-4f5c553bf661
+		summarizeBy: sum
+		sourceColumn: realised_loss_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column shortfall_m
+		dataType: double
+		lineageTag: d11f79dd-923f-4d3d-8e57-cc40779b348c
+		summarizeBy: sum
+		sourceColumn: shortfall_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_band = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_band.csv"),[Delimiter=",", Columns=10, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"band", Int64.Type}, {"applicants", Int64.Type}, {"predicted_rate_do_not_average", type number}, {"actual_rate_do_not_average", type number}, {"defaulters", Int64.Type}, {"gap_pp_do_not_average", type number}, {"exposure_m", type number}, {"expected_loss_m", type number}, {"realised_loss_m", type number}, {"shortfall_m", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

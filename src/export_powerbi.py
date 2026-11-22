@@ -187,6 +187,26 @@ def main() -> int:
         for c in lim["causes"]
     ])
 
+    # ---- fact_limits_rollup ---------------------------------------------
+    # Phase 8's headline, 9 of 23, counts INSTITUTIONS and fact_cause counts
+    # causes, so it cannot be derived from the table above by any measure. One
+    # wide row, because every figure in it is a scalar a card wants to show.
+    write("fact_limits_rollup.csv", [{
+        "institutions": lim["institutions"],
+        "causes_total": len(lim["causes"]),
+        "causes_partly_observed": lim["causes_partly_observed"],
+        "causes_not_observed": lim["causes_not_observed"],
+        "institutions_with_a_cause_observed":
+            lim["institutions_with_a_cause_this_model_observes"],
+        "institutions_with_none": lim["institutions_with_none"],
+        "bad_book_without_related_party":
+            lim["related_party"]["high_npl_among_the_rest"],
+        "related_party_cited": lim["related_party"]["cited_in"],
+        "misreporting_among_related_party":
+            lim["related_party"]["misreporting_among_them"],
+        "mean_causes_per_institution": lim["mean_causes_per_institution"],
+    }])
+
     print(f"\n  {len(list(OUT.glob('*.csv')))} tables written. "
           f"powerbi/README.md has the build steps and the measures.")
     print(f"  Columns ending _do_not_average are rates: sum the counts beside "

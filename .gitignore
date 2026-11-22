@@ -31,6 +31,14 @@ reports/*.npy
 # Committed for the same reason: someone opening the repository should be able
 # to load it without running Python first.
 !powerbi/*.csv
+
+# The Power BI project (.pbip) stores the model and the report as TEXT: the
+# measures are TMDL, the pages are JSON. That is the whole reason for saving in
+# this format rather than .pbix, so those files are committed and reviewable.
+# These two are not part of it. cache.abf is a local binary copy of the loaded
+# data and localSettings.json is this machine's own state.
+powerbi/**/.pbi/cache.abf
+powerbi/**/.pbi/localSettings.json
 *.db
 *.duckdb
 outputs/

@@ -1,0 +1,166 @@
+table fact_cohort
+	lineageTag: 20b1af70-f0cd-4477-8192-5719ad881bc6
+
+	/// Of the borrowers in this group who repaid, the share the policy refused. A
+	/// sum over a sum, never an average of rates.
+	measure 'Good borrowers refused %' = DIVIDE ( SUM ( fact_cohort[good_refused] ), SUM ( fact_cohort[good_borrowers] ) )
+		formatString: 0.0%
+		lineageTag: c634d56d-9616-4c63-9c7f-22d5021499ac
+
+	/// Of the borrowers in this group who defaulted, the share the policy
+	/// refused.
+	measure 'Defaulters caught %' = DIVIDE ( SUM ( fact_cohort[defaulters_refused] ), SUM ( fact_cohort[defaulters] ) )
+		formatString: 0.0%
+		lineageTag: 71fcd551-e523-4a98-954f-2819f776163c
+
+	/// The share of this group that actually defaulted.
+	measure 'Default rate' = DIVIDE ( SUM ( fact_cohort[defaulters] ), SUM ( fact_cohort[applicants] ) )
+		formatString: 0.0%
+		lineageTag: 338e35be-a923-4be0-8b47-05e0ec7f25e7
+
+	/// How many times as often a good thin-file borrower is refused as an equally
+	/// good thick-file one. This is the inclusion finding.
+	measure 'Refusal ratio, thin over thick' =
+			VAR Thin = CALCULATE ( [Good borrowers refused %], fact_cohort[side] = "thin" )
+			VAR Thick = CALCULATE ( [Good borrowers refused %], fact_cohort[side] = "thick" )
+			RETURN DIVIDE ( Thin, Thick )
+		formatString: 0.00
+		lineageTag: 9433fb96-2b52-4a7f-8716-c6a36abbce3e
+
+	/// Blank unless exactly one row is in scope. An AUC over two groups is not a
+	/// function of their separate AUCs, so this refuses rather than misleads.
+	measure AUC = IF ( COUNTROWS ( fact_cohort ) = 1, MAX ( fact_cohort[auc_do_not_average] ), BLANK () )
+		formatString: 0.0000
+		lineageTag: 04aa1ad7-945e-4607-b2fe-c6111348a362
+
+	column cohort_definition
+		dataType: string
+		lineageTag: 2f71b732-4c3d-49b5-8a20-b98eab75b0a9
+		summarizeBy: none
+		sourceColumn: cohort_definition
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_key
+		dataType: string
+		lineageTag: 920d4ee9-24c7-40f1-a39d-782b427dbebc
+		summarizeBy: none
+		sourceColumn: model_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column side
+		dataType: string
+		lineageTag: 1f58fcf1-f26b-457d-9990-1a51561c3658
+		summarizeBy: none
+		sourceColumn: side
+
+		annotation SummarizationSetBy = Automatic
+
+	column applicants
+		dataType: int64
+		formatString: 0
+		lineageTag: 39258fdf-6a11-494f-8d0e-4b75038a02f9
+		summarizeBy: sum
+		sourceColumn: applicants
+
+		annotation SummarizationSetBy = Automatic
+
+	column defaulters
+		dataType: int64
+		formatString: 0
+		lineageTag: 6fe8023b-e7d7-4caf-b8bc-a4b615bef4c9
+		summarizeBy: sum
+		sourceColumn: defaulters
+
+		annotation SummarizationSetBy = Automatic
+
+	column good_borrowers
+		dataType: int64
+		formatString: 0
+		lineageTag: d1a49209-5f4a-44ea-9ce4-42d0df6dc12c
+		summarizeBy: sum
+		sourceColumn: good_borrowers
+
+		annotation SummarizationSetBy = Automatic
+
+	column good_refused
+		dataType: int64
+		formatString: 0
+		lineageTag: 1b4f17e5-ca6d-4b02-9142-a13c6b800aad
+		summarizeBy: sum
+		sourceColumn: good_refused
+
+		annotation SummarizationSetBy = Automatic
+
+	column defaulters_refused
+		dataType: int64
+		formatString: 0
+		lineageTag: e93750e0-e1ae-4ae7-8baf-5c0df3e17edc
+		summarizeBy: sum
+		sourceColumn: defaulters_refused
+
+		annotation SummarizationSetBy = Automatic
+
+	column default_rate_do_not_average
+		dataType: double
+		lineageTag: 01c6b8dc-7f28-4477-bf94-d5a6ac123bfa
+		summarizeBy: sum
+		sourceColumn: default_rate_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column auc_do_not_average
+		dataType: double
+		lineageTag: d00f56c7-d4ad-434e-a3d4-7207b46e0861
+		summarizeBy: sum
+		sourceColumn: auc_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ks_do_not_average
+		dataType: double
+		lineageTag: c5e72da7-474c-4aaf-903c-7fa5d8abbe4a
+		summarizeBy: sum
+		sourceColumn: ks_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column calibration_gap_pp_do_not_average
+		dataType: double
+		lineageTag: 87e3b800-28ee-4e88-82ea-15c9957c1609
+		summarizeBy: sum
+		sourceColumn: calibration_gap_pp_do_not_average
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cutoff_pd
+		dataType: double
+		lineageTag: b62c205b-6c66-4c6b-b102-e10242970615
+		summarizeBy: sum
+		sourceColumn: cutoff_pd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_cohort = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_cohort.csv"),[Delimiter=",", Columns=13, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"cohort_definition", type text}, {"model_key", type text}, {"side", type text}, {"applicants", Int64.Type}, {"defaulters", Int64.Type}, {"good_borrowers", Int64.Type}, {"good_refused", Int64.Type}, {"defaulters_refused", Int64.Type}, {"default_rate_do_not_average", type number}, {"auc_do_not_average", type number}, {"ks_do_not_average", type number}, {"calibration_gap_pp_do_not_average", type number}, {"cutoff_pd", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

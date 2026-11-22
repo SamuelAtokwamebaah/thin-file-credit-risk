@@ -1,0 +1,126 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "9c521f44484f4c16ba31",
+  "position": {
+    "x": 945,
+    "y": 212,
+    "z": 3,
+    "height": 500,
+    "width": 945,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_model"
+                    }
+                  },
+                  "Property": "model_label"
+                }
+              },
+              "queryRef": "dim_model.model_label",
+              "nativeQueryRef": "model_label"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_gap"
+                    }
+                  },
+                  "Property": "Ranking gap"
+                }
+              },
+              "queryRef": "fact_gap.Ranking gap",
+              "nativeQueryRef": "Ranking gap"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_gap"
+                    }
+                  },
+                  "Property": "Gap verdict"
+                }
+              },
+              "queryRef": "fact_gap.Gap verdict",
+              "nativeQueryRef": "Gap verdict"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_gap"
+                        }
+                      },
+                      "Property": "ci_low"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_gap.ci_low)",
+              "nativeQueryRef": "Sum of ci_low"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_gap"
+                        }
+                      },
+                      "Property": "ci_high"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_gap.ci_high)",
+              "nativeQueryRef": "Sum of ci_high"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'With the 95% interval. Spanning zero means not demonstrated'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "f93f18abbc6544eb9e54",
+  "position": {
+    "x": 1395,
+    "y": 24,
+    "z": 3,
+    "height": 170,
+    "width": 495,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_band"
+                    }
+                  },
+                  "Property": "Shortfall % of expected"
+                }
+              },
+              "queryRef": "fact_band.Shortfall % of expected",
+              "nativeQueryRef": "Shortfall % of expected"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Under-priced by'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

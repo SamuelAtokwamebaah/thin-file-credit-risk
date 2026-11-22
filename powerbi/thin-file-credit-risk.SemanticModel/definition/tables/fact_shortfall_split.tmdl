@@ -1,0 +1,43 @@
+table fact_shortfall_split
+	lineageTag: ba586e74-6e14-47b9-b04f-646b344acbde
+
+	column component
+		dataType: string
+		lineageTag: 4531ff43-24a7-4e80-b8b5-e4499a630e0c
+		summarizeBy: none
+		sourceColumn: component
+
+		annotation SummarizationSetBy = Automatic
+
+	column millions
+		dataType: double
+		lineageTag: e654210f-6e3d-4ea8-9f25-116991dccfd6
+		summarizeBy: sum
+		sourceColumn: millions
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column share
+		dataType: double
+		lineageTag: f3adb9c3-3e94-488c-aca9-87af56c220ad
+		summarizeBy: sum
+		sourceColumn: share
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_shortfall_split = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_shortfall_split.csv"),[Delimiter=",", Columns=3, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"component", type text}, {"millions", type number}, {"share", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

@@ -1,6 +1,6 @@
 # The Power BI pack
 
-Seven flat tables holding the same figures as the rest of this project, for a
+Eight flat tables holding the same figures as the rest of this project, for a
 reader who would rather work in their own tool than read `docs/index.html`.
 
 They are written by `python src/export_powerbi.py` from `reports/`. **Nothing
@@ -9,9 +9,29 @@ either, beyond the measures below. A second implementation of the analysis
 inside a reporting tool is a second set of numbers, and the one in the reporting
 tool is the one nobody re-checks.
 
-No `.pbix` is committed. It is a binary that no script in this repository can
-rebuild, so it would be the one artefact here that cannot be checked against its
-source.
+`thin-file-credit-risk.pbip` is a **Power BI project**, which is the same
+report saved as text instead of as one binary. The measures live in TMDL under
+`thin-file-credit-risk.SemanticModel/definition/tables/`, the pages in JSON
+under `thin-file-credit-risk.Report/definition/`. Both are committed.
+
+That format was chosen over `.pbix` for one reason. A `.pbix` is a binary
+carrying a copy of the data, so it goes stale silently when the pipeline
+re-runs and `src/reconcile.py` cannot see inside it to notice. A project folder
+carries **definitions only**: the loaded data sits in `.pbi/cache.abf`, which is
+not committed, so a fresh clone opens the project and pulls the current CSVs at
+the first refresh. The measures become source code, diffable in a commit and
+reviewable like everything else here.
+
+**Open `thin-file-credit-risk.pbip`, not the folders.** On first open, click
+**Home > Refresh** once: a clone has no local cache, so the tables are defined
+and empty until then. Do the same after any pipeline re-run.
+
+**One known limit.** Each table's Power Query step holds an absolute path to
+this machine's copy of the CSVs, which is what Power BI writes when you import
+a file. On another machine every query fails until those paths are repointed,
+or until the model is given a folder parameter. Nothing here depends on it
+being fixed, and it is worth knowing before someone clones this and wonders why
+the refresh fails.
 
 ---
 
@@ -42,6 +62,7 @@ blank rather than a number whenever more than one row is in scope.
 | `fact_band.csv` | one row per score band | calibration and the loss in each band |
 | `fact_shortfall_split.csv` | three rows | where the pricing error comes from |
 | `fact_cause.csv` | one row per stated failure cause | what this model observes of real failures |
+| `fact_limits_rollup.csv` | one row | the institution-level counts, which no measure over `fact_cause` can reach |
 
 Money columns ending `_m` are **millions of currency units**. The source data
 states no currency. They are not cedis.
@@ -50,7 +71,7 @@ states no currency. They are not cedis.
 
 ## Loading it
 
-1. Power BI Desktop, **Home > Get data > Text/CSV**, once per file, seven times.
+1. Power BI Desktop, **Home > Get data > Text/CSV**, once per file, eight times.
    The folder path is the one this README sits in.
 
    **Not File > Open.** That dialog opens `.pbix` and `.pbit` files only, so it
@@ -130,12 +151,26 @@ line chart with `decline_rate` on the axis gives you automatically. Put it on a
 card with no slicer and it silently pools eight policies that were never run
 together.
 
-And the Phase 8 count:
+And the Phase 8 counts:
 
 ```dax
 Causes this model does not observe =
 CALCULATE ( COUNTROWS ( fact_cause ), fact_cause[observed_by_this_model] = "no" )
+
+Institutions where it observes nothing =
+MAX ( fact_limits_rollup[institutions_with_none] )
+
+Institutions total =
+MAX ( fact_limits_rollup[institutions] )
 ```
+
+Those last two come from `fact_limits_rollup` rather than from `fact_cause`,
+and the reason is worth stating because it is easy to get wrong. `fact_cause`
+counts **causes**. "Nine of twenty-three" counts **institutions**, and an
+institution is in that nine when none of its own stated causes is one this
+model observes. No aggregation over a cause-level table can reach it, so the
+figure is exported rather than derived. A measure that appeared to compute it
+from `fact_cause` would be answering a different question.
 
 ---
 

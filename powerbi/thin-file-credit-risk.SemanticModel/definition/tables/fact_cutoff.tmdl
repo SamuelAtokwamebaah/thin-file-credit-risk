@@ -1,0 +1,139 @@
+table fact_cutoff
+	lineageTag: e6d9bdc9-f27b-4adb-a821-ac7e6911862a
+
+	/// Loss that actually happened and the policy avoided, in millions of
+	/// currency units. The source data states no currency.
+	measure 'Loss avoided m' = SUM ( fact_cutoff[realised_loss_avoided_m] )
+		formatString: #,0.0
+		lineageTag: 3e0db491-eeec-40a5-b6f8-097178d0f355
+
+	/// Exposure of the good borrowers refused alongside the defaulters, in
+	/// millions.
+	measure 'Lending turned away m' = SUM ( fact_cutoff[good_lending_turned_away_m] )
+		formatString: #,0.0
+		lineageTag: 6d2ad85c-51f6-48c0-a625-3364bb1d9c40
+
+	/// Only meaningful with ONE decline rate in scope. On a card with no slicer
+	/// it pools eight policies that were never run together.
+	measure 'Lending forgone per unit avoided' = DIVIDE ( [Lending turned away m], [Loss avoided m] )
+		formatString: 0.00
+		lineageTag: f1424520-4df2-4b41-aaa4-d71a76fcb0f0
+
+	column decline_rate
+		dataType: double
+		lineageTag: e82d2406-492b-458a-a409-4e8eea3f7ab6
+		summarizeBy: sum
+		sourceColumn: decline_rate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cutoff_pd
+		dataType: double
+		lineageTag: 67884c89-9b94-4c41-aae3-7dd4f6f1498b
+		summarizeBy: sum
+		sourceColumn: cutoff_pd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column refused
+		dataType: int64
+		formatString: 0
+		lineageTag: b1bcc8e3-fee2-4e64-9492-5d0c57f96650
+		summarizeBy: sum
+		sourceColumn: refused
+
+		annotation SummarizationSetBy = Automatic
+
+	column good_refused
+		dataType: int64
+		formatString: 0
+		lineageTag: df868e90-5e10-4132-b160-69ff1df56f05
+		summarizeBy: sum
+		sourceColumn: good_refused
+
+		annotation SummarizationSetBy = Automatic
+
+	column defaulters_refused
+		dataType: int64
+		formatString: 0
+		lineageTag: d04503ad-a273-4b6b-b84d-a5d560d2192b
+		summarizeBy: sum
+		sourceColumn: defaulters_refused
+
+		annotation SummarizationSetBy = Automatic
+
+	column approved
+		dataType: int64
+		formatString: 0
+		lineageTag: c447a6fe-5431-41bb-9757-f26e354af3f3
+		summarizeBy: sum
+		sourceColumn: approved
+
+		annotation SummarizationSetBy = Automatic
+
+	column realised_loss_avoided_m
+		dataType: double
+		lineageTag: 155b4d8a-28fa-45a4-b4e1-3760866c9293
+		summarizeBy: sum
+		sourceColumn: realised_loss_avoided_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column good_lending_turned_away_m
+		dataType: double
+		lineageTag: 08e1b4ee-7faa-4629-89e8-d7ed673ba0fe
+		summarizeBy: sum
+		sourceColumn: good_lending_turned_away_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column approved_exposure_m
+		dataType: double
+		lineageTag: 7788769c-87f6-4153-8469-eca48b09d949
+		summarizeBy: sum
+		sourceColumn: approved_exposure_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column approved_expected_loss_m
+		dataType: double
+		lineageTag: fdd2d3e2-515a-4193-8297-b5485a261d44
+		summarizeBy: sum
+		sourceColumn: approved_expected_loss_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column approved_realised_loss_m
+		dataType: double
+		lineageTag: 4c6e2ce5-1a32-44ca-ac9c-8bf6cd9ed839
+		summarizeBy: sum
+		sourceColumn: approved_realised_loss_m
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_cutoff = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_cutoff.csv"),[Delimiter=",", Columns=11, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"decline_rate", type number}, {"cutoff_pd", type number}, {"refused", Int64.Type}, {"good_refused", Int64.Type}, {"defaulters_refused", Int64.Type}, {"approved", Int64.Type}, {"realised_loss_avoided_m", type number}, {"good_lending_turned_away_m", type number}, {"approved_exposure_m", type number}, {"approved_expected_loss_m", type number}, {"approved_realised_loss_m", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

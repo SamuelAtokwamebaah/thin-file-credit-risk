@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "272fe1a684224dd79c1f",
+  "position": {
+    "x": 1550,
+    "y": 24,
+    "z": 4,
+    "height": 170,
+    "width": 340,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_gap"
+                    }
+                  },
+                  "Property": "Gap verdict"
+                }
+              },
+              "queryRef": "fact_gap.Gap verdict",
+              "nativeQueryRef": "Gap verdict"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Is that gap real?'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

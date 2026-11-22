@@ -1,0 +1,56 @@
+table dim_model
+	lineageTag: 3a6ea9ec-a23d-44a3-b123-feb568939a93
+
+	column model_key
+		dataType: string
+		lineageTag: c1199d38-1c4a-4551-96e8-a45d4b1d7952
+		summarizeBy: none
+		sourceColumn: model_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_label
+		dataType: string
+		lineageTag: f9303a72-3762-4c55-93f2-0a7e24b7c27e
+		summarizeBy: none
+		sourceColumn: model_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column family
+		dataType: string
+		lineageTag: b7b17d01-235c-419a-8891-2c514a3b7928
+		summarizeBy: none
+		sourceColumn: family
+
+		annotation SummarizationSetBy = Automatic
+
+	column explainable
+		dataType: string
+		lineageTag: cdefde26-3a02-4162-8369-5f9c89573898
+		summarizeBy: none
+		sourceColumn: explainable
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_features
+		dataType: int64
+		formatString: 0
+		lineageTag: a012430f-c9ee-48af-8024-fbced046b36d
+		summarizeBy: sum
+		sourceColumn: n_features
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_model = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\dim_model.csv"),[Delimiter=",", Columns=5, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"model_key", type text}, {"model_label", type text}, {"family", type text}, {"explainable", type text}, {"n_features", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

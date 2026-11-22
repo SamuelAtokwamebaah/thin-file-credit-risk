@@ -1,0 +1,74 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "179e4d3f48e244aea4f2",
+  "position": {
+    "x": 30,
+    "y": 730,
+    "z": 5,
+    "height": 320,
+    "width": 1860,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cause"
+                    }
+                  },
+                  "Property": "cause"
+                }
+              },
+              "queryRef": "fact_cause.cause",
+              "nativeQueryRef": "cause"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_cause"
+                    }
+                  },
+                  "Property": "reason"
+                }
+              },
+              "queryRef": "fact_cause.reason",
+              "nativeQueryRef": "reason"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Why, cause by cause. This column is the project's judgement, not a count'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

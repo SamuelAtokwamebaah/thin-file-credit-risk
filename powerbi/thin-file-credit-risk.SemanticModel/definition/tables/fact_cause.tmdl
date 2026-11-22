@@ -1,0 +1,63 @@
+table fact_cause
+	lineageTag: 32ab2afd-c53c-4207-9703-4b5ad4895d32
+
+	/// Of the ten causes the Bank of Ghana stated, how many a borrower-level
+	/// credit model cannot see.
+	measure 'Causes this model does not observe' = CALCULATE ( COUNTROWS ( fact_cause ), fact_cause[observed_by_this_model] = "no" )
+		formatString: 0
+		lineageTag: 68993ba6-f2e4-4605-a044-0e4091324ef8
+
+	column cause
+		dataType: string
+		lineageTag: c0317b29-0a79-4044-9d16-382b7cf24153
+		summarizeBy: none
+		sourceColumn: cause
+
+		annotation SummarizationSetBy = Automatic
+
+	column institutions_citing_it
+		dataType: int64
+		formatString: 0
+		lineageTag: 2bb7aa7f-4f21-46e9-a743-16d720b25ef2
+		summarizeBy: sum
+		sourceColumn: institutions_citing_it
+
+		annotation SummarizationSetBy = Automatic
+
+	column institutions_total
+		dataType: int64
+		formatString: 0
+		lineageTag: 16cab692-776d-4696-ba43-980b9ad9a81d
+		summarizeBy: sum
+		sourceColumn: institutions_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column observed_by_this_model
+		dataType: string
+		lineageTag: 478702d3-918d-4344-91ed-efe86124e36c
+		summarizeBy: none
+		sourceColumn: observed_by_this_model
+
+		annotation SummarizationSetBy = Automatic
+
+	column reason
+		dataType: string
+		lineageTag: e459dc16-3674-4a2a-8ead-37f94af67770
+		summarizeBy: none
+		sourceColumn: reason
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_cause = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\Samuel\Documents\data-projects\thin-file-credit-risk\powerbi\fact_cause.csv"),[Delimiter=",", Columns=5, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"cause", type text}, {"institutions_citing_it", Int64.Type}, {"institutions_total", Int64.Type}, {"observed_by_this_model", type text}, {"reason", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
