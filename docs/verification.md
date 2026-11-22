@@ -24,11 +24,11 @@ The tally, at 22 November 2026:
 | a claim declared unverified, then verified | 1 |
 | restating the documents from the stores after a fix | 2 |
 | computing the same quantity in a second unit | 1 |
-| rebuilding from a clean clone | 2 |
+| rebuilding from a clean clone | 3 |
 
-The ratio is the point. Fifteen of twenty were found by checking rather than by
-anything failing, and the five that were not would each have been caught by a
-check the project did not have at the time.
+The ratio is the point. Sixteen of twenty-one were found by checking rather
+than by anything failing, and the five that were not would each have been caught
+by a check the project did not have at the time.
 
 > **The row above reading 2 for "something visibly breaking" read 1 until
 > 22 November 2026, while two entries sat under that heading.** A table of
@@ -553,6 +553,50 @@ guide's extract command. It has been witnessed failing.
 and it should be recorded as one. The honest form is not to remove the
 exemption, whose reason still stands, but to ask what the exemption now leaves
 unchecked and to check that instead.
+
+### 21. Three more orders that were never fixed, eleven weeks after entry 1
+
+The clean rebuild produced figures identical to the published ones in every
+file but two. `audit_metrics.json` and `reports/phase2-audit.md` did not
+reproduce, and the reason was the subject of entry 1 appearing three more times
+in a part of the repository nobody had re-read.
+
+**An ORDER BY that does not determine the order.** `sql/04_quality.sql` ends
+`ORDER BY rows_affected DESC`, which looks fixed and is not. Its first two
+rows report the `DAYS_EMPLOYED` sentinel and `ORGANIZATION_TYPE = 'XNA'`, and
+the query's own comment says they mark **the same 55,374 people**. Equal
+counts, so the sort is a tie and the engine is free to return them either way.
+The rebuild returned them the other way.
+
+**No ORDER BY at all.** `sql/03_integrity.sql` joins ten rows with `UNION ALL`
+and never ordered them. It came back in the written order every time anyone
+looked, which is not the same as being fixed. It now carries a `seq` column
+that states the intended order, and `src/audit.py` drops that column before
+storing, so the published output is unchanged.
+
+**An order inside a value.** The same file computed
+`string_agg(DISTINCT TARGET::VARCHAR, ', ')`. The order rows are concatenated
+in is no more fixed than the order they are returned in. The rebuild produced
+**`1, 0`** against an expectation column reading **"must be 0, 1 only"**, so
+the figure would have looked like a failed check to anyone reading it, while
+being correct.
+
+**What it would have cost.** Less than entry 1 and more than nothing. No model
+figure moved: every one of the other eighteen stored files reproduced
+byte-for-byte. What moved was an audit table, in a document whose whole purpose
+is to show that the data was checked, and one value in it would have read as a
+failure.
+
+**The part worth keeping.** Entry 1 was found on 11 November and its lesson was
+recorded as pinning the row order. That lesson was applied where the defect was
+found, in `src/prepare.py`, and nowhere else. **Three instances of the same
+class sat in `sql/` for the eleven weeks that followed**, through an audit, a
+restatement, and every run of a tool built specifically to catch figures that
+stop matching. None of them could be caught by comparing a document to a store,
+because both sides moved together.
+
+A fix applied at the site of a defect is not the same as a fix applied to its
+class, and the difference is invisible until something re-runs from nothing.
 
 ---
 

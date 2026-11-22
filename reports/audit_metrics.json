@@ -140,18 +140,18 @@
   ],
   "04_quality.sql": [
     {
-      "fault": "ORGANIZATION_TYPE = 'XNA'",
-      "rows_affected": 55374,
-      "pct_of_book": 18.0,
-      "default_rate_pct": 5.4,
-      "treatment": "same people as above; one flag covers both"
-    },
-    {
       "fault": "DAYS_EMPLOYED = 365243 (a sentinel, not a duration)",
       "rows_affected": 55374,
       "pct_of_book": 18.0,
       "default_rate_pct": 5.4,
       "treatment": "null it, and keep a flag: these default LESS"
+    },
+    {
+      "fault": "ORGANIZATION_TYPE = 'XNA'",
+      "rows_affected": 55374,
+      "pct_of_book": 18.0,
+      "default_rate_pct": 5.4,
+      "treatment": "same people as above; one flag covers both"
     },
     {
       "fault": "AMT_INCOME_TOTAL above the 99.9th percentile (900,000)",

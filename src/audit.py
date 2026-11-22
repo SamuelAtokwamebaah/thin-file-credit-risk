@@ -44,6 +44,10 @@ HEAD = {"05_missingness.sql": 25}
 def run(con: duckdb.DuckDBPyConnection, name: str) -> pd.DataFrame:
     sql = (SQL / name).read_text(encoding="utf-8")
     df = con.sql(sql).df()
+    # A query may carry a `seq` column purely to fix its own row order,
+    # which is a property of the query rather than a finding. It is
+    # dropped here so it never reaches a stored figure or a document.
+    df = df.drop(columns=[c for c in df.columns if c == 'seq'])
     if name in HEAD:
         df = df.head(HEAD[name])
     return df

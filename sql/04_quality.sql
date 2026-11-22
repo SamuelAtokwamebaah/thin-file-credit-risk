@@ -52,4 +52,11 @@ SELECT 'NAME_FAMILY_STATUS = ''Unknown''', count(*),
        'too few to bin; folds into the largest category'
 FROM app WHERE NAME_FAMILY_STATUS = 'Unknown'
 
-ORDER BY rows_affected DESC;
+-- The tiebreaker is not decoration. The first two faults mark the SAME
+-- 55,374 people, so their counts are equal and `rows_affected DESC`
+-- alone leaves DuckDB free to return them in either order. Phase 11
+-- caught it doing exactly that: the rebuild swapped the two rows, so
+-- audit_metrics.json did not reproduce. An ORDER BY that does not
+-- determine the order is not an ORDER BY. Entry 21 of
+-- docs/verification.md.
+ORDER BY rows_affected DESC, fault;
