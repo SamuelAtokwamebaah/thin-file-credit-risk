@@ -20,7 +20,17 @@ reports/*.npy
 # and the documents link to it. Anything a reader is pointed at has to be in
 # the repository, or the link is broken for everyone but me.
 !reports/*.csv
-docs/index.html
+# docs/index.html WAS ignored while the dashboard did not exist. Phase 9 builds
+# it from the stores with src/build_dashboard.py and GitHub Pages serves it from
+# docs/, so it is committed. It is a build artefact that has to be in the
+# repository, like reports/*.csv above, because the link breaks for everyone
+# else otherwise.
+!docs/index.html
+
+# The Power BI pack is written by src/export_powerbi.py from the same stores.
+# Committed for the same reason: someone opening the repository should be able
+# to load it without running Python first.
+!powerbi/*.csv
 *.db
 *.duckdb
 outputs/

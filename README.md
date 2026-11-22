@@ -12,6 +12,14 @@ those with thin credit files, and what does it honestly miss?**
 > [docs/verification.md](docs/verification.md) is the running record of what has
 > gone wrong in here and what caught it.
 
+**Start here: [docs/index.html](docs/index.html)**, a single self-contained page
+with the three findings, the limits that bound them, and every figure explained
+in a sentence beside it. Nothing to install and no code to read. It is built
+from the same stores the documents are checked against, by
+`python src/build_dashboard.py`, and it computes nothing of its own. The same
+figures are in [powerbi/](powerbi/) as flat tables for anyone who would rather
+work in their own tool.
+
 ---
 
 ## What this is

@@ -1,0 +1,5 @@
+model_key,model_label,family,explainable,n_features
+scorecard,scorecard,banded logistic regression,yes,20
+scorecard_noext,"scorecard, no external scores",banded logistic regression,yes,19
+scorecard_plus,scorecard + alternative features,banded logistic regression,yes,28
+challenger,challenger,gradient boosting,no,121

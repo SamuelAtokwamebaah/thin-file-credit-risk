@@ -1,0 +1,11 @@
+cause,institutions_citing_it,institutions_total,observed_by_this_model,reason
+"liquidity failure, unable to pay depositors",21,23,no,"a deposit run and a maturity mismatch are funding facts. Asset quality contributes to them, but no borrower's probability of default says when an institution runs out of cash"
+related-party exposure,17,23,no,"the model sees an application, not who owns the borrower. A loan to a company connected to the institution's own directors can look like an ordinary good credit on every field this model reads, and a high score on it is a correct score and the wrong answer"
+misreporting or false accounting,15,23,no,"worse than invisible. A PD model fed accounts that do not reflect the book produces confident probabilities from false inputs, and nothing in the model can tell that its inputs were untrue"
+high non-performing loans,14,23,partly,"ranking borrowers by default risk is what this model does, so better underwriting would mean fewer of these loans going bad. It is partly and not wholly because a non-performing book also reflects collections, forbearance and concentration, none of which a PD model touches"
+governance failure,10,23,no,a board that approves what it should refuse is not a field in an application form
+unauthorised structural change,7,23,no,"a change of ownership or structure, which is a corporate act and not a credit decision"
+ignored supervisory recommendations,6,23,no,"a supervisory finding and the response to it happen at the institution, after the lending"
+failed to publish accounts,4,23,no,the absence of a disclosure. A model consumes data; it cannot observe data that was never filed
+stopped filing prudential returns,4,23,no,"the same, and it is the supervisor's signal rather than the lender's. An institution that stops reporting is visible to the Bank of Ghana and invisible to any credit model inside it"
+ceased operations without approval,3,23,no,an operational and licensing fact about the institution

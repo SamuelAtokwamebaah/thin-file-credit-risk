@@ -1,0 +1,4 @@
+component,millions,share
+predicted risk against loan size inside the band,4.061379617559772,0.05599570852876437
+"the rate being wrong, which calibration measures",3.664733917478789,0.05052701091800833
+the defaulters being the bigger loans,64.80408072928594,0.8934772805532273

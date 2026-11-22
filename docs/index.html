@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thin-file credit risk: the inclusion test</title>
+<meta name="description" content="Among borrowers a lender already approved, does a credit model misjudge those with thin credit files? One page: the refusal gap, what it costs, and the failure causes this model cannot see.">
+<style>
+  :root{
+    color-scheme: light;
+    --paper:#f6f7f9; --card:#ffffff; --ink:#0f1723; --ink-2:#41505f; --ink-3:#7b8794;
+    --line:#dfe4ea; --line-2:#eef1f5;
+    --accent:#1f4e88;          /* series 1, and every emphasis on the page */
+    --warn:#c9503a;            /* series 2. CVD separation from accent: 20.8 in OKLab */
+    --ok:#2f6f4f;
+    --grid:#e6eaef;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --paper:#0d131c; --card:#141c27; --ink:#e8edf3; --ink-2:#a8b6c4; --ink-3:#76838f;
+      --line:#26313f; --line-2:#1b232f;
+      --accent:#6ea8e8; --warn:#c05c44; --ok:#6cc294; --grid:#223040;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 var(--sans);
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 20px 80px}
+  a{color:var(--accent)}
+  header{border-bottom:2px solid var(--ink);padding-bottom:14px}
+  .eyebrow{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+  h1{font-size:25px;margin:9px 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  .sub{color:var(--ink-2);max-width:72ch;margin:0;font-size:15px}
+  .caveat{margin-top:14px;display:block;border:1px solid var(--line);border-left:3px solid var(--warn);
+          background:var(--card);padding:10px 13px;font-size:12.5px;color:var(--ink-2);
+          border-radius:0 4px 4px 0;max-width:86ch}
+  .caveat b{color:var(--ink)}
+
+  .meta{display:flex;flex-wrap:wrap;gap:26px;margin:18px 0 10px;padding:14px 0;
+        border-bottom:1px solid var(--line)}
+  .meta div{font:12px var(--mono);color:var(--ink-3)}
+  .meta b{display:block;font:600 19px/1.2 var(--sans);color:var(--ink);
+          font-variant-numeric:tabular-nums}
+
+  section{margin-top:40px}
+  h2{font-size:17px;letter-spacing:.01em;margin:0 0 3px;text-wrap:balance}
+  .kicker{font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+          color:var(--accent);margin-bottom:9px}
+  .note{color:var(--ink-3);font-size:13px;margin:0 0 14px;max-width:80ch}
+  .plain{background:var(--card);border:1px solid var(--line);border-radius:6px;
+         padding:12px 14px;margin:14px 0 0;font-size:13.5px;color:var(--ink-2);max-width:88ch}
+  .plain b{color:var(--ink)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-top:14px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:860px){.cols{grid-template-columns:1fr}}
+
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font:600 11px/1 var(--mono);letter-spacing:.08em;
+          text-transform:uppercase;color:var(--ink-3);padding-bottom:9px}
+  th{font:600 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);
+     text-align:left;padding:0 10px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}
+  th.r,td.r{text-align:right}
+  td{padding:9px 10px;border-bottom:1px solid var(--line-2)}
+  tbody tr:last-child td{border-bottom:none}
+  td.k{font-weight:600}
+  .dim{color:var(--ink-3)}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+  button{font:600 12.5px var(--sans);color:var(--ink-2);background:var(--card);
+         border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+  button:hover{border-color:var(--ink-3)}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .badge{display:inline-block;font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;
+         padding:3px 7px;border-radius:3px;border:1px solid;white-space:nowrap}
+  .badge.real{color:var(--warn);border-color:var(--warn)}
+  .badge.not{color:var(--ink-3);border-color:var(--line)}
+  .badge.part{color:var(--accent);border-color:var(--accent)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font:12px var(--mono);color:var(--ink-3);margin:2px 0 10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:11px;height:11px;border-radius:2px;display:inline-block}
+
+  .big{font:600 34px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums;
+       letter-spacing:-.02em}
+  .bigsub{font:12px/1.5 var(--mono);color:var(--ink-3);margin-top:8px;max-width:36ch}
+
+  .barrow{display:grid;grid-template-columns:minmax(140px,1.2fr) 1fr auto auto;gap:12px;
+          align-items:center;padding:7px 0;border-bottom:1px solid var(--line-2)}
+  .barrow:last-child{border-bottom:none}
+  .bartrack{background:var(--line-2);border-radius:2px;height:12px}
+  .barfill{height:12px;border-radius:2px;background:var(--accent)}
+  .barnum{font:12px var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums;
+          text-align:right;min-width:62px}
+  svg{display:block;max-width:100%;height:auto;overflow:visible}
+  .axis{font:11px var(--mono);fill:var(--ink-3)}
+  .vlabel{font:600 11px var(--mono);fill:var(--ink-2)}
+  footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);
+         font-size:12.5px;color:var(--ink-3);max-width:84ch}
+  code{font:12.5px var(--mono);background:var(--line-2);padding:1px 5px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">thin-file credit risk &middot; phases 1 to 9</div>
+  <h1>Among borrowers a lender already approved, does a credit model misjudge those with thin credit files?</h1>
+  <p class="sub">A readable scorecard, a stronger challenger, and one cutoff applied to both groups.
+  Every figure on this page was written by the code in the repository and injected here from
+  <code>reports/</code>. Nothing is computed on this page.</p>
+  <div class="caveat">
+    <b>Two limits that bound everything below.</b>
+    The data is <b>Home Credit Default Risk</b>, a real anonymised Kaggle dataset that is
+    <b>not Ghanaian</b>: no default rate, cutoff or loss figure here says anything about a Ghanaian
+    loan book. And it records only applicants who were <b>approved</b>, so nothing here can say who
+    was wrongly refused, which is the question financial inclusion most wants answered.
+  </div>
+</header>
+
+<div class="meta" id="meta"></div>
+
+<section id="finding1">
+  <div class="kicker">finding 1 &middot; the inclusion test</div>
+  <h2>At one cutoff applied to everybody, the thin-file group loses more good borrowers</h2>
+  <p class="note">A lender sets one policy line, not a different bar per group. These are the
+  borrowers each group loses at that line, and how well the model ranks each group.</p>
+  <div class="tabs" id="cohortTabs"></div>
+  <div class="panel">
+    <div id="cohortDef" class="note" style="margin-bottom:14px"></div>
+    <div class="cols">
+      <div class="scroll"><table id="cohortTable"></table></div>
+      <div>
+        <div class="legend" id="cohortLegend"></div>
+        <div id="cohortChart"></div>
+      </div>
+    </div>
+    <div class="plain" id="cohortPlain"></div>
+  </div>
+</section>
+
+<section id="policy">
+  <div class="kicker">the policy line</div>
+  <h2>What each cutoff trades: loss avoided against lending given up</h2>
+  <p class="note">Refusing the riskiest applicants avoids losses and turns away good borrowers at
+  the same time. Step through the decline rates the pipeline computed. There is no slider: the
+  points between these were never computed, and a smooth control would invent them.</p>
+  <div class="tabs" id="cutoffTabs"></div>
+  <div class="panel">
+    <div class="cols">
+      <div class="scroll"><table id="cutoffTable"></table></div>
+      <div>
+        <div class="legend"><span><span class="swatch" style="background:var(--accent)"></span>
+          good lending forgone per unit of loss avoided</span></div>
+        <div id="tradeChart"></div>
+      </div>
+    </div>
+    <div class="plain" id="cutoffPlain"></div>
+  </div>
+</section>
+
+<section id="money">
+  <div class="kicker">finding 2 &middot; the money</div>
+  <h2>Well calibrated in percentages, and light in currency</h2>
+  <p class="note">Expected loss is the probability of default times the loss given default times
+  the exposure. The first comes from the model. The other two are assumptions, labelled wherever
+  they appear.</p>
+  <div class="cols">
+    <div class="panel">
+      <div class="scroll"><table id="moneyTable"></table></div>
+      <div class="plain" id="moneyPlain"></div>
+    </div>
+    <div class="panel">
+      <div style="font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding-bottom:14px">
+        where the shortfall comes from</div>
+      <div id="splitChart"></div>
+      <div class="legend" id="splitLegend" style="margin-top:10px"></div>
+      <div class="plain" id="splitPlain" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="cols">
+      <div>
+        <div class="legend" id="calLegend"></div>
+        <div id="calChart"></div>
+      </div>
+      <div class="plain" style="margin:0" id="calPlain"></div>
+    </div>
+  </div>
+</section>
+
+<section id="remedies">
+  <div class="kicker">what was tried</div>
+  <h2>Three remedies, and none of them closes the gap</h2>
+  <p class="note">A gap marked <span class="badge real">real</span> has a 95% interval that
+  excludes zero. <span class="badge not">not demonstrated</span> means the interval spans zero and
+  the honest reading is that no difference was shown.</p>
+  <div class="panel scroll"><table id="remedyTable"></table></div>
+  <div class="plain" id="remedyPlain"></div>
+</section>
+
+<section id="limits">
+  <div class="kicker">finding 3 &middot; what this model cannot see</div>
+  <h2>Of the ten reasons a regulator gave for 23 real failures, this model observes one</h2>
+  <p class="note" id="noticeNote"></p>
+  <div class="cols">
+    <div class="panel">
+      <div id="causeBars"></div>
+    </div>
+    <div class="panel">
+      <div class="big" id="limitBig"></div>
+      <div class="bigsub" id="limitBigSub"></div>
+      <div class="plain" id="limitPlain" style="margin-top:18px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="honest">
+  <div class="kicker">the limits, in full</div>
+  <h2>What this project does not claim</h2>
+  <div class="panel">
+    <table>
+      <tbody>
+        <tr><td class="k">Nothing here is Ghanaian</td><td>Home Credit Default Risk is real, anonymised and not Ghanaian. The method transfers; no number does.</td></tr>
+        <tr><td class="k">Only approved applicants exist</td><td>A refused application has no recorded outcome, so who was wrongly refused cannot be measured. That is the reject-inference problem.</td></tr>
+        <tr><td class="k">The hold-out is random, not out-of-time</td><td>The dataset carries no application date, verified rather than assumed, so nothing says whether the model survives next year.</td></tr>
+        <tr><td class="k">Two of three loss terms are assumed</td><td>Loss given default is a supervisory convention. Exposure is proxied by the amount at origination, which overstates it. The currency is unstated in the source.</td></tr>
+        <tr><td class="k">Reproducible, not robust</td><td>The row order is pinned so the split repeats exactly. One variable selection turned on a margin of information value too small to be a property of the variables, and was left unfixed deliberately.</td></tr>
+        <tr><td class="k">The documents have been wrong before</td><td>A running ledger records every error found here, most of them caught by an automated check rather than by something breaking.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p><b>Reproducing this.</b> <code>python src/run_all.py</code> rebuilds every figure from the raw
+  download, <code>python src/reconcile.py</code> checks every number in every document against the
+  files the code wrote, and <code>python src/build_dashboard.py</code> rebuilds this page from the
+  same stores. The phase documents are in <code>docs/</code>, and the ledger of what has gone wrong
+  here is <code>docs/verification.md</code>.</p>
+  <p id="builtline"></p>
+</footer>
+
+</div>
+<script>
+const D = {"meta":{"test_n":61503,"default_rate":0.08072881945686496,"thin_n":8776,"sc_auc":0.7441905393362152,"ch_auc":0.7589926008288164,"sc_features":20,"ch_features":121,"decline_rate":0.1,"bootstrap":1000},"cohorts":{"primary":{"label":"no bureau records at all","definition":"the applicant has no rows in the credit bureau file","cutoff_pd":0.1740886088175744,"fpr_ratio":1.4008570201781085,"gap":{"gap":0.03712637767121485,"ci_low":0.018102220159569866,"ci_high":0.0573738072007363,"excludes_zero":true},"sides":[{"name":"thin file","n":8776,"default_rate":0.10141294439380127,"auc":0.7112456436808794,"false_positive_rate":0.10702510778594979,"true_positive_rate":0.34269662921348315,"mean_abs_calibration_gap_pp":0.7566480545133599},{"name":"thick file","n":52727,"default_rate":0.07728488250801298,"auc":0.7483720213520942,"false_positive_rate":0.07639973690701307,"true_positive_rate":0.31533742331288345,"mean_abs_calibration_gap_pp":0.1728409856267678}]},"secondary":{"label":"two bureau records or fewer","definition":"the wider definition, chosen from the observed distribution","cutoff_pd":0.1740886088175744,"fpr_ratio":1.2551867010220445,"gap":{"gap":0.028050534761916768,"ci_low":0.01338728179418644,"ci_high":0.04320664368354383,"excludes_zero":true},"sides":[{"name":"thin file","n":23100,"default_rate":0.09004329004329005,"auc":0.7259452764766157,"false_positive_rate":0.09248334919124643,"true_positive_rate":0.32596153846153847,"mean_abs_calibration_gap_pp":0.2573524846776664},{"name":"thick file","n":38403,"default_rate":0.07512433924432987,"auc":0.7539958112385324,"false_positive_rate":0.07368095050396982,"true_positive_rate":0.3161178509532062,"mean_abs_calibration_gap_pp":0.22126046686712764}]}},"remedies":{"primary":[{"label":"the scorecard as it stands","what":"the champion, unchanged","gap":0.03712637767121485,"ci_low":0.018102220159569866,"ci_high":0.0573738072007363,"real":true,"gap_move":0.0,"thin_fpr":0.10702510778594979},{"label":"drop the external scores","what":"the counterfactual: refit with no credit-bureau score at all","gap":-0.00882190430779528,"ci_low":-0.028342984417641975,"ci_high":0.011760889313568362,"real":false,"gap_move":-0.04594828197901013,"thin_fpr":0.13340096373319807},{"label":"add alternative features","what":"four features built from data a thin-file applicant does have","gap":0.03453386174427331,"ci_low":0.016202053261034313,"ci_high":0.0562424641209645,"real":true,"gap_move":-0.002592515926941541,"thin_fpr":0.10537661678924677},{"label":"use the stronger model","what":"gradient boosting on every column, explainability given up","gap":0.03131946424215504,"ci_low":0.013934271871069043,"ci_high":0.05163375427015085,"real":true,"gap_move":-0.005806913429059812,"thin_fpr":0.11311184377377631}],"secondary":[{"label":"the scorecard as it stands","what":"the champion, unchanged","gap":0.028050534761916768,"ci_low":0.01338728179418644,"ci_high":0.04320664368354383,"real":true,"gap_move":0.0,"thin_fpr":0.09248334919124643},{"label":"drop the external scores","what":"the counterfactual: refit with no credit-bureau score at all","gap":-0.011972088127422675,"ci_low":-0.027643134826546376,"ci_high":0.0037564435103610017,"real":false,"gap_move":-0.04002262288933944,"thin_fpr":0.12316841103710752},{"label":"add alternative features","what":"four features built from data a thin-file applicant does have","gap":0.026745747814452048,"ci_low":0.013245794940646307,"ci_high":0.04170437124256155,"real":true,"gap_move":-0.00130478694746472,"thin_fpr":0.08967649857278782},{"label":"use the stronger model","what":"gradient boosting on every column, explainability given up","gap":0.017234217254084472,"ci_low":0.0034324080379165706,"ci_high":0.03178699120804979,"real":true,"gap_move":-0.010816317507832296,"thin_fpr":0.0907231208372978}]},"calibration":[{"band":1,"applicants":6151,"predicted":0.013041740403727022,"actual":0.013818891237197204,"gap_pp":0.07771508334701825},{"band":2,"applicants":6150,"predicted":0.02265755460105707,"actual":0.023902439024390244,"gap_pp":0.12448844233331757},{"band":3,"applicants":6150,"predicted":0.031172928526418682,"actual":0.03008130081300813,"gap_pp":-0.10916277134105506},{"band":4,"applicants":6150,"predicted":0.04022383966010088,"actual":0.03967479674796748,"gap_pp":-0.05490429121334031},{"band":5,"applicants":6151,"predicted":0.050951953920104,"actual":0.047309380588522194,"gap_pp":-0.36425733315818065},{"band":6,"applicants":6150,"predicted":0.06407963657566375,"actual":0.06146341463414634,"gap_pp":-0.26162219415174076},{"band":7,"applicants":6150,"predicted":0.08154999130544913,"actual":0.08601626016260162,"gap_pp":0.4466268857152497},{"band":8,"applicants":6150,"predicted":0.10575576700117127,"actual":0.10357723577235772,"gap_pp":-0.2178531228813549},{"band":9,"applicants":6150,"predicted":0.14429398687691392,"actual":0.14292682926829267,"gap_pp":-0.13671576086212445},{"band":10,"applicants":6151,"predicted":0.25023375942718873,"actual":0.25849455373110064,"gap_pp":0.8260794303911911}],"cutoffs":[{"cutoff_pd":null,"refused_n":0,"refused_share":0.0,"good_refused_n":0,"bad_refused_n":0,"false_positive_rate":0.0,"true_positive_rate":0.0,"realised_loss_avoided_m":0.0,"good_lending_turned_away_m":0.0,"good_lending_per_unit_avoided":null,"approved_n":61503,"approved_ead_m":36765.080145,"approved_expected_loss_m":1176.3807777106751,"approved_realised_loss_m":1248.9109719750002,"approved_expected_loss_rate":0.03199723142370632,"approved_realised_loss_rate":0.033970032624690207,"approved_default_rate":0.08072776937710356,"decline_rate":0.0},{"cutoff_pd":0.29889662026378494,"refused_n":1231,"refused_share":0.020015283807293952,"good_refused_n":753,"bad_refused_n":478,"false_positive_rate":0.013318476069192401,"true_positive_rate":0.09627391742195368,"realised_loss_avoided_m":98.2345401,"good_lending_turned_away_m":335.082357,"good_lending_per_unit_avoided":3.4110441872980273,"approved_n":60272,"approved_ead_m":36211.69881,"approved_expected_loss_m":1085.7404883538964,"approved_realised_loss_m":1150.676431875,"approved_expected_loss_rate":0.02998314147178494,"approved_realised_loss_rate":0.031776372545030566,"approved_default_rate":0.07444584550039819,"decline_rate":0.02},{"cutoff_pd":0.23003719618872054,"refused_n":3076,"refused_share":0.0500138204640424,"good_refused_n":2137,"bad_refused_n":939,"false_positive_rate":0.03779758746329902,"true_positive_rate":0.18912386706948642,"realised_loss_avoided_m":201.09335602500002,"good_lending_turned_away_m":966.753963,"good_lending_per_unit_avoided":4.807488333328192,"approved_n":58427,"approved_ead_m":35351.4520575,"approved_expected_loss_m":985.2828710760376,"approved_realised_loss_m":1047.8176159500001,"approved_expected_loss_rate":0.027871072154927356,"approved_realised_loss_rate":0.02964001632084869,"approved_default_rate":0.06890649870778921,"decline_rate":0.05},{"cutoff_pd":0.1740886088175744,"refused_n":6151,"refused_share":0.10001138155862316,"good_refused_n":4561,"bad_refused_n":1590,"false_positive_rate":0.0806714068414164,"true_positive_rate":0.3202416918429003,"realised_loss_avoided_m":349.603381125,"good_lending_turned_away_m":2113.39566,"good_lending_per_unit_avoided":6.045123628951288,"approved_n":55352,"approved_ead_m":33874.7880825,"approved_expected_loss_m":853.2199354164557,"approved_realised_loss_m":899.30759085,"approved_expected_loss_rate":0.02518746193595337,"approved_realised_loss_rate":0.02654799164085664,"approved_default_rate":0.06097340656164186,"decline_rate":0.1},{"cutoff_pd":0.1425267219048464,"refused_n":9226,"refused_share":0.1500089426532039,"good_refused_n":7177,"bad_refused_n":2049,"false_positive_rate":0.1269411723088896,"true_positive_rate":0.41268882175226584,"realised_loss_avoided_m":456.6060882,"good_lending_turned_away_m":3367.6336035,"good_lending_per_unit_avoided":7.37535852133651,"approved_n":52277,"approved_ead_m":32382.7663455,"approved_expected_loss_m":747.7249471943968,"approved_realised_loss_m":792.304883775,"approved_expected_loss_rate":0.023090212220189237,"approved_realised_loss_rate":0.024466868436182905,"approved_default_rate":0.05577978843468447,"decline_rate":0.15},{"cutoff_pd":0.12129051911756628,"refused_n":12301,"refused_share":0.20000650374778467,"good_refused_n":9832,"bad_refused_n":2469,"false_positive_rate":0.1739007393257632,"true_positive_rate":0.4972809667673716,"realised_loss_avoided_m":553.871137275,"good_lending_turned_away_m":4674.427443,"good_lending_per_unit_avoided":8.439557739003687,"approved_n":49202,"approved_ead_m":30859.8279525,"approved_expected_loss_m":657.6621177275797,"approved_realised_loss_m":695.0398347,"approved_expected_loss_rate":0.02131126974330074,"approved_realised_loss_rate":0.022522479249392376,"approved_default_rate":0.050729645136376574,"decline_rate":0.2},{"cutoff_pd":0.10521331803840384,"refused_n":15376,"refused_share":0.2500040648423654,"good_refused_n":12567,"bad_refused_n":2809,"false_positive_rate":0.22227528387986842,"true_positive_rate":0.5657603222557905,"realised_loss_avoided_m":636.597255375,"good_lending_turned_away_m":6092.3880945,"good_lending_per_unit_avoided":9.570239335875176,"approved_n":46127,"approved_ead_m":29258.031483,"approved_expected_loss_m":576.3270162883505,"approved_realised_loss_m":612.3137166,"approved_expected_loss_rate":0.019698079025693094,"approved_realised_loss_rate":0.020928055838472147,"approved_default_rate":0.04674052073622824,"decline_rate":0.25},{"cutoff_pd":0.09223312342860658,"refused_n":18451,"refused_share":0.3000016259369462,"good_refused_n":15345,"bad_refused_n":3106,"false_positive_rate":0.2714103788602356,"true_positive_rate":0.6255790533736153,"realised_loss_avoided_m":707.60971035,"good_lending_turned_away_m":7547.300208,"good_lending_per_unit_avoided":10.665908194316513,"approved_n":43052,"approved_ead_m":27645.313914,"approved_expected_loss_m":504.7596842994201,"approved_realised_loss_m":541.301261625,"approved_expected_loss_rate":0.018258417533967744,"approved_realised_loss_rate":0.019580217584394183,"approved_default_rate":0.04318034005388832,"decline_rate":0.3}],"money":{"book":{"n":61503,"ead_m":36765.080145,"mean_ead":597777.0213648115,"default_rate":0.08072776937710356,"expected_loss_m":1176.3807777106751,"realised_loss_m":1248.9109719750002,"expected_loss_rate":0.03199723142370632,"realised_loss_rate":0.033970032624690207,"shortfall_m":72.5301942643249,"shortfall_pct_of_expected":6.165537183077241,"realised_loss_ci_low_m":1208.842876125,"realised_loss_ci_high_m":1287.84133747125,"expected_inside_realised_ci":false},"lgd":0.45,"lgd_low":0.35,"lgd_high":0.6,"decomposition":{"pd_size_tilt_m":4.061379617559772,"rate_error_m":3.664733917478789,"default_size_m":64.80408072928594,"shortfall_m":72.53019426432449,"rate_error_share_pct":5.0527010918008335,"default_size_share_pct":89.34772805532273,"pd_size_tilt_share_pct":5.599570852876437},"reconciliation":{"book":1.0616553718307724,"THIN_FILE":{"thin":1.083212713779115,"thick":1.057441939044276,"thin_over_thick":1.0243708649934302},"THIN_FILE_SECONDARY":{"thin":1.0631111955910117,"thick":1.0607154310050082,"thin_over_thick":1.0022586308410104},"by_band":[{"band":1,"multiplier":1.0555987722976818},{"band":2,"multiplier":1.0827622050600625},{"band":3,"multiplier":1.1208480020801983},{"band":4,"multiplier":1.0682933674010067},{"band":5,"multiplier":1.0013459029901592},{"band":6,"multiplier":1.0324614740221458},{"band":7,"multiplier":1.1339936309074228},{"band":8,"multiplier":1.0054684521893709},{"band":9,"multiplier":1.0445389428254988},{"band":10,"multiplier":1.0818246995615441}],"widest_band_multiplier":1.1339936309074228,"narrowest_band_multiplier":1.0013459029901592},"cohorts":{"primary":{"thin":{"expected_loss_m":192.33419985272047,"realised_loss_m":208.338850575,"shortfall_pct_of_expected":8.32127137791151},"thick":{"expected_loss_m":984.046577857955,"realised_loss_m":1040.5721214,"shortfall_pct_of_expected":5.744193904427595}}}},"limits":{"institutions":23,"causes":[{"label":"liquidity failure, unable to pay depositors","cited_in":21,"share":0.9130434782608695,"observed":"no"},{"label":"related-party exposure","cited_in":17,"share":0.7391304347826086,"observed":"no"},{"label":"misreporting or false accounting","cited_in":15,"share":0.6521739130434783,"observed":"no"},{"label":"high non-performing loans","cited_in":14,"share":0.6086956521739131,"observed":"partly"},{"label":"governance failure","cited_in":10,"share":0.43478260869565216,"observed":"no"},{"label":"unauthorised structural change","cited_in":7,"share":0.30434782608695654,"observed":"no"},{"label":"ignored supervisory recommendations","cited_in":6,"share":0.2608695652173913,"observed":"no"},{"label":"failed to publish accounts","cited_in":4,"share":0.17391304347826086,"observed":"no"},{"label":"stopped filing prudential returns","cited_in":4,"share":0.17391304347826086,"observed":"no"},{"label":"ceased operations without approval","cited_in":3,"share":0.13043478260869565,"observed":"no"}],"partly":1,"not_observed":9,"with_none":9,"clean_case":3,"notice":"Bank of Ghana, 16 August 2019, revocation of 23 savings and loans and finance house licences"}};
+
+/* ---------------------------------------------------------------- formatting */
+const pct = (x, dp = 1) => (100 * x).toFixed(dp) + "%";
+const sg = (x, dp = 4) => (x >= 0 ? "+" : "") + x.toFixed(dp);
+const num = (n) => n.toLocaleString("en-GB");
+const mny = (m, dp = 1) => m.toLocaleString("en-GB", {minimumFractionDigits: dp,
+                                                      maximumFractionDigits: dp});
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function el(tag, attrs, html) {
+  const n = document.createElement(tag);
+  for (const k in (attrs || {})) n.setAttribute(k, attrs[k]);
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+}
+function rows(table, head, body, caption) {
+  table.innerHTML = "";
+  if (caption) table.appendChild(el("caption", {}, caption));
+  const thead = el("thead"), tr = el("tr");
+  head.forEach((h, i) => tr.appendChild(el("th", i ? {class: "r"} : {}, h)));
+  thead.appendChild(tr);
+  table.appendChild(thead);
+  const tb = el("tbody");
+  body.forEach(r => {
+    const t = el("tr");
+    r.forEach((c, i) => t.appendChild(el("td", i ? {class: "r"} : {class: "k"}, c)));
+    tb.appendChild(t);
+  });
+  table.appendChild(tb);
+}
+function legend(node, items) {
+  node.innerHTML = items.map(([label, colour]) =>
+    '<span><span class="swatch" style="background:' + colour + '"></span>' + label + "</span>").join("");
+}
+
+/* -------------------------------------------------------------------- charts */
+/* Hand-built SVG. Thin marks, one axis per chart, a recessive grid, and a 2px
+   gap between adjacent fills so neighbouring bars never touch. */
+/* Round the top of an axis up to a step a person would choose, so the ticks
+   read 0 10 20 30 40 rather than 0 9 19 28 38. */
+function niceMax(raw, ticks) {
+  const mag = Math.pow(10, Math.floor(Math.log10(raw / ticks)));
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10]
+    .map(m => m * mag).find(s => s * ticks >= raw - 1e-12);
+  return step * ticks;
+}
+const trim = (s) => s.replace(/\.0+$/, "");
+
+/* Category labels sit above their own group rather than in a left margin, so a
+   long label can never run out of the chart and over the table beside it. */
+function groupedBars(node, categories, series, opts) {
+  const W = 430, H = 232, R = 46, T = 6, B = 32, labelH = 17;
+  const TICKS = 4;
+  const max = niceMax(Math.max(...series.flatMap(s => s.values)) * 1.04, TICKS);
+  const band = (H - T - B) / categories.length;
+  const barH = Math.min(18, (band - labelH - 10) / series.length);
+  let g = "";
+  for (let t = 0; t <= TICKS; t++) {
+    const x = (W - R) * t / TICKS;
+    g += '<line x1="' + x + '" y1="' + T + '" x2="' + x + '" y2="' + (H - B) +
+         '" stroke="' + css("--grid") + '" stroke-width="1"/>';
+    g += '<text class="axis" x="' + x + '" y="' + (H - B + 16) + '" text-anchor="middle">' +
+         trim((max * t / TICKS * 100).toFixed(1)) + "%</text>";
+  }
+  categories.forEach((c, i) => {
+    const yTop = T + i * band;
+    const y0 = yTop + labelH + (band - labelH - barH * series.length - 2) / 2;
+    g += '<text class="vlabel" x="0" y="' + (yTop + 11) + '">' + c + "</text>";
+    series.forEach((s, j) => {
+      const w = (W - R) * s.values[i] / max, y = y0 + j * (barH + 2);
+      g += '<rect x="0" y="' + y + '" width="' + Math.max(w, 1) + '" height="' + barH +
+           '" rx="2" fill="' + s.colour + '"/>';
+      g += '<text class="axis" x="' + (w + 7) + '" y="' + (y + barH - 3) + '">' +
+           pct(s.values[i]) + "</text>";
+    });
+  });
+  node.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
+                   opts.label + '">' + g + "</svg>";
+}
+
+function lineChart(node, xs, series, opts) {
+  const W = 430, H = 220, L = 46, R = 16, T = 14, B = 42, TICKS = 4;
+  const max = niceMax(Math.max(...series.flatMap(s => s.values)) * 1.04, TICKS);
+  const min = 0;
+  const px = i => L + (W - L - R) * i / (xs.length - 1);
+  const py = v => H - B - (H - B - T) * (v - min) / (max - min);
+  let g = "";
+  for (let t = 0; t <= TICKS; t++) {
+    const v = min + (max - min) * t / TICKS, y = py(v);
+    g += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y +
+         '" stroke="' + css("--grid") + '" stroke-width="1"/>';
+    g += '<text class="axis" x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' +
+         opts.fmtY(v) + "</text>";
+  }
+  xs.forEach((x, i) => {
+    g += '<text class="axis" x="' + px(i) + '" y="' + (H - B + 17) +
+         '" text-anchor="middle">' + x + "</text>";
+  });
+  if (opts.xtitle)
+    g += '<text class="axis" x="' + ((L + W - R) / 2) + '" y="' + (H - 6) +
+         '" text-anchor="middle">' + opts.xtitle + "</text>";
+  series.forEach(s => {
+    g += '<path d="' + s.values.map((v, i) => (i ? "L" : "M") + px(i) + " " + py(v)).join(" ") +
+         '" fill="none" stroke="' + s.colour + '" stroke-width="2" stroke-linejoin="round"/>';
+    s.values.forEach((v, i) => {
+      const sel = opts.selected === i;
+      g += '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="' + (sel ? 6 : 4) + '" fill="' +
+           s.colour + '" stroke="' + css("--card") + '" stroke-width="2"/>';
+      if (sel)
+        g += '<text class="vlabel" x="' + px(i) + '" y="' + (py(v) - 13) +
+             '" text-anchor="middle">' + (opts.fmtPoint || opts.fmtY)(v) + "</text>";
+    });
+  });
+  node.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
+                   opts.label + '">' + g + "</svg>";
+}
+
+function stackBar(node, parts, opts) {
+  const W = 420, H = 62, T = 6, barH = 30;
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  let x = 0, g = "";
+  parts.forEach(p => {
+    const w = (W - 2 * (parts.length - 1)) * p.value / total;
+    g += '<rect x="' + x + '" y="' + T + '" width="' + Math.max(w, 2) + '" height="' + barH +
+         '" rx="2" fill="' + p.colour + '"/>';
+    if (w > 52)
+      g += '<text class="vlabel" x="' + (x + w / 2) + '" y="' + (T + barH + 19) +
+           '" text-anchor="middle">' + pct(p.value / total) + "</text>";
+    x += w + 2;
+  });
+  node.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
+                   opts.label + '">' + g + "</svg>";
+}
+
+function barRows(node, items) {
+  const max = Math.max(...items.map(i => i.value));
+  node.innerHTML = items.map(i =>
+    '<div class="barrow"><div style="font-size:13px">' + i.label + "</div>" +
+    '<div class="bartrack"><div class="barfill" style="width:' + (100 * i.value / max) +
+    "%;background:" + i.colour + '"></div></div>' +
+    '<div class="barnum">' + i.right + "</div><div>" + i.badge + "</div></div>").join("");
+}
+
+/* ------------------------------------------------------------------ sections */
+const M = D.meta;
+document.getElementById("meta").innerHTML = [
+  ["applicants in the test book", num(M.test_n)],
+  ["of them thin-file", num(M.thin_n)],
+  ["defaulted", pct(M.default_rate, 2)],
+  ["scorecard, " + M.sc_features + " variables", M.sc_auc.toFixed(4) + " AUC"],
+  ["challenger, " + M.ch_features + " columns", M.ch_auc.toFixed(4) + " AUC"],
+  ["policy decline rate", pct(M.decline_rate, 0)]
+].map(([k, v]) => "<div><b>" + v + "</b>" + k + "</div>").join("");
+
+/* --- finding 1, with the cohort toggle --- */
+let cohortKey = "primary";
+function drawCohort() {
+  const c = D.cohorts[cohortKey];
+  document.getElementById("cohortDef").innerHTML =
+    "<b>Definition:</b> " + c.definition + ". One cutoff at a predicted default probability of <b>" +
+    pct(c.cutoff_pd, 2) + "</b>, set on the whole book and applied to both groups.";
+  rows(document.getElementById("cohortTable"), ["", "thin file", "thick file"], [
+    ["applicants", num(c.sides[0].n), num(c.sides[1].n)],
+    ["actually defaulted", pct(c.sides[0].default_rate, 2), pct(c.sides[1].default_rate, 2)],
+    ["how well the model ranks them (AUC)", c.sides[0].auc.toFixed(4), c.sides[1].auc.toFixed(4)],
+    ["<b>good borrowers refused</b>", "<b>" + pct(c.sides[0].false_positive_rate) + "</b>",
+      "<b>" + pct(c.sides[1].false_positive_rate) + "</b>"],
+    ["defaulters caught", pct(c.sides[0].true_positive_rate), pct(c.sides[1].true_positive_rate)],
+    ["how wrong the probabilities are", c.sides[0].mean_abs_calibration_gap_pp.toFixed(2) + "pp",
+      c.sides[1].mean_abs_calibration_gap_pp.toFixed(2) + "pp"]
+  ], "the two groups at one cutoff");
+  legend(document.getElementById("cohortLegend"),
+    [["thin file", css("--warn")], ["thick file", css("--accent")]]);
+  groupedBars(document.getElementById("cohortChart"),
+    ["good borrowers refused", "defaulters caught"],
+    [{values: [c.sides[0].false_positive_rate, c.sides[0].true_positive_rate], colour: css("--warn")},
+     {values: [c.sides[1].false_positive_rate, c.sides[1].true_positive_rate], colour: css("--accent")}],
+    {label: "Good borrowers refused and defaulters caught, by group"});
+  const verdict = c.gap.excludes_zero
+    ? '<span class="badge real">real</span>' : '<span class="badge not">not demonstrated</span>';
+  document.getElementById("cohortPlain").innerHTML =
+    "<b>In plain terms.</b> The same policy refuses <b>" + pct(c.sides[0].false_positive_rate) +
+    "</b> of the thin-file borrowers who would have repaid, against <b>" +
+    pct(c.sides[1].false_positive_rate) + "</b> of the thick-file ones: <b>" +
+    c.fpr_ratio.toFixed(2) + " times as often</b>. It also catches more of their defaulters, " +
+    pct(c.sides[0].true_positive_rate) + " against " + pct(c.sides[1].true_positive_rate) +
+    ", because the group is genuinely riskier. The model's ranking is worse for them by <b>" +
+    sg(c.gap.gap) + "</b> of AUC, 95% interval " + sg(c.gap.ci_low) + " to " + sg(c.gap.ci_high) +
+    " over " + num(M.bootstrap) + " resamples: " + verdict + ".";
+}
+const ct = document.getElementById("cohortTabs");
+["primary", "secondary"].forEach(k => {
+  const b = el("button", {type: "button", "aria-pressed": String(k === cohortKey)},
+                D.cohorts[k].label);
+  b.onclick = () => {
+    cohortKey = k;
+    Array.from(ct.children).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    drawCohort(); drawRemedies();
+  };
+  ct.appendChild(b);
+});
+
+/* --- the policy line --- */
+let cutIdx = D.cutoffs.findIndex(c => c.decline_rate === M.decline_rate);
+function drawCutoff() {
+  const c = D.cutoffs[cutIdx];
+  rows(document.getElementById("cutoffTable"), ["at this decline rate", ""], [
+    ["cutoff: refuse above this probability",
+      c.cutoff_pd === null ? "no line drawn" : pct(c.cutoff_pd, 2)],
+    ["good borrowers refused", pct(c.false_positive_rate) + " (" + num(c.good_refused_n) + ")"],
+    ["defaulters refused", pct(c.true_positive_rate) + " (" + num(c.bad_refused_n) + ")"],
+    ["loss actually avoided", mny(c.realised_loss_avoided_m) + "m"],
+    ["good lending turned away", mny(c.good_lending_turned_away_m) + "m"],
+    ["<b>forgone per unit avoided</b>", c.good_lending_per_unit_avoided === null
+      ? "n/a" : "<b>" + c.good_lending_per_unit_avoided.toFixed(2) + "</b>"]
+  ], "money in millions of currency units");
+  lineChart(document.getElementById("tradeChart"),
+    D.cutoffs.map(c2 => pct(c2.decline_rate, 0)),
+    [{values: D.cutoffs.map(c2 => c2.good_lending_per_unit_avoided || 0), colour: css("--accent")}],
+    {label: "Good lending forgone per unit of loss avoided, by decline rate",
+     fmtY: v => trim(v.toFixed(1)), fmtPoint: v => v.toFixed(2),
+     selected: cutIdx, xtitle: "share of the book refused"});
+  document.getElementById("cutoffPlain").innerHTML = c.decline_rate === 0
+    ? "<b>In plain terms.</b> Refuse nobody and nothing is avoided and nothing is given up. Every " +
+      "other point on this curve is worse than the one before it."
+    : "<b>In plain terms.</b> Refusing the riskiest <b>" + pct(c.decline_rate, 0) +
+      "</b> of this book avoids <b>" + mny(c.realised_loss_avoided_m) +
+      "m</b> of losses that really happened, and turns away <b>" +
+      mny(c.good_lending_turned_away_m) + "m</b> of lending to people who would have repaid: <b>" +
+      c.good_lending_per_unit_avoided.toFixed(2) +
+      " units given up for every unit saved</b>. The trade gets worse at every step, because the " +
+      "first applicants refused are the ones the model is most confident about. Note what is " +
+      "missing from the right-hand side: lending turned away is principal, not profit, and this " +
+      "dataset holds no interest rate, so <b>no cutoff here can be called correct</b>.";
+}
+const kt = document.getElementById("cutoffTabs");
+D.cutoffs.forEach((c, i) => {
+  const b = el("button", {type: "button", "aria-pressed": String(i === cutIdx)},
+                pct(c.decline_rate, 0) + (c.decline_rate === M.decline_rate ? " &middot; policy" : ""));
+  b.onclick = () => {
+    cutIdx = i;
+    Array.from(kt.children).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    drawCutoff();
+  };
+  kt.appendChild(b);
+});
+
+/* --- finding 2, the money --- */
+const BK = D.money.book, DC = D.money.decomposition, RC = D.money.reconciliation;
+rows(document.getElementById("moneyTable"), ["", "millions"], [
+  ["exposure written (assumption: the amount at origination)", mny(BK.ead_m)],
+  ["<b>expected loss</b>, at " + pct(D.money.lgd, 0) + " loss given default (assumption)",
+    "<b>" + mny(BK.expected_loss_m) + "</b>"],
+  ["<b>loss that actually happened</b>", "<b>" + mny(BK.realised_loss_m) + "</b>"],
+  ["95% interval on the actual figure",
+    mny(BK.realised_loss_ci_low_m) + " to " + mny(BK.realised_loss_ci_high_m)],
+  ["<b>shortfall</b>", "<b>" + (BK.shortfall_m >= 0 ? "+" : "") + mny(BK.shortfall_m) + "</b>"],
+  ["multiplier that reconciles the two", RC.book.toFixed(4)]
+], "the test book");
+document.getElementById("moneyPlain").innerHTML =
+  "<b>In plain terms.</b> The model expected to lose <b>" + mny(BK.expected_loss_m) +
+  "m</b> and the book lost <b>" + mny(BK.realised_loss_m) + "m</b>: <b>" +
+  BK.shortfall_pct_of_expected.toFixed(1) + "% more</b>. The expected figure falls below the " +
+  "bottom of the interval on the actual one, so this is mispricing rather than bad luck. " +
+  "Scaling the provision by <b>" + RC.book.toFixed(4) + "</b> reconciles them, which is what a " +
+  "risk team would do while a refit waits. Shown again at " + pct(D.money.lgd_low, 0) + " and " +
+  pct(D.money.lgd_high, 0) + " loss given default in the phase document, because that term is " +
+  "assumed and not measured.";
+stackBar(document.getElementById("splitChart"), [
+  {value: Math.abs(DC.pd_size_tilt_m), colour: css("--ink-3")},
+  {value: Math.abs(DC.rate_error_m), colour: css("--accent")},
+  {value: Math.abs(DC.default_size_m), colour: css("--warn")}
+], {label: "The shortfall split three ways"});
+legend(document.getElementById("splitLegend"), [
+  ["predicted risk against loan size", css("--ink-3")],
+  ["the probabilities being wrong", css("--accent")],
+  ["defaulters being the bigger loans", css("--warn")]
+]);
+document.getElementById("splitPlain").innerHTML =
+  "<b>Why this matters.</b> Only the middle slice, <b>" + DC.rate_error_share_pct.toFixed(1) +
+  "%</b>, is the thing a calibration report measures. The large slice, <b>" +
+  DC.default_size_share_pct.toFixed(1) + "%</b>, is that within a group of equally-scored " +
+  "applicants, the ones who default carry the bigger loans. A model can be right about who " +
+  "defaults and wrong about what it costs.";
+legend(document.getElementById("calLegend"),
+  [["predicted", css("--accent")], ["actually defaulted", css("--warn")]]);
+lineChart(document.getElementById("calChart"), D.calibration.map(b => b.band),
+  [{values: D.calibration.map(b => b.predicted), colour: css("--accent")},
+   {values: D.calibration.map(b => b.actual), colour: css("--warn")}],
+  {label: "Predicted against actual default rate, by score band",
+   fmtY: v => trim((100 * v).toFixed(1)) + "%",
+   xtitle: "score band, safest to riskiest"});
+document.getElementById("calPlain").innerHTML =
+  "<b>This is good calibration, and that is the point.</b> Of the applicants the model put in " +
+  "each band, close to that share defaulted, and the two lines sit almost on top of each other. " +
+  "The currency shortfall beside it happens anyway. A calibration chart that looks like this is " +
+  "evidence about rates, and a loss figure is denominated in money.";
+
+/* --- the remedies --- */
+function drawRemedies() {
+  rows(document.getElementById("remedyTable"),
+    ["what was tried", "ranking gap, thick minus thin", "95% interval", "verdict", "effect on the gap"],
+    D.remedies[cohortKey].map(r => [
+      r.label + '<div class="dim" style="font-size:12px;font-weight:400">' + r.what + "</div>",
+      sg(r.gap), sg(r.ci_low) + " to " + sg(r.ci_high),
+      r.real ? '<span class="badge real">real</span>'
+             : '<span class="badge not">not demonstrated</span>',
+      r.gap_move === 0 ? "baseline" : sg(r.gap_move)
+    ]), "a positive gap means the model ranks the thin-file group worse");
+  document.getElementById("remedyPlain").innerHTML =
+    "<b>In plain terms.</b> Removing the credit-bureau scores does not close the gap, it levels " +
+    "both groups down. Adding features built from data a thin-file applicant does have moves the " +
+    "gap by a fraction of what would be needed. The stronger model helps both groups. <b>Nothing " +
+    "tried here fixes it</b>, and that is reported rather than buried, because a null result " +
+    "nobody publishes is the reason the next person repeats it.";
+}
+
+/* --- finding 3, the limits --- */
+const LM = D.limits;
+document.getElementById("noticeNote").textContent = LM.notice +
+  ". The coding of those reasons into causes is the sibling project's work. The judgement in the " +
+  "right-hand column is this project's own, and it is argued cause by cause in the code.";
+barRows(document.getElementById("causeBars"), LM.causes.map(c => ({
+  label: c.label,
+  value: c.cited_in,
+  colour: c.observed === "partly" ? css("--accent") : css("--ink-3"),
+  right: c.cited_in + " of " + LM.institutions,
+  badge: c.observed === "partly" ? '<span class="badge part">in part</span>'
+                                 : '<span class="badge not">not seen</span>'
+})));
+document.getElementById("limitBig").textContent = LM.with_none + " of " + LM.institutions;
+document.getElementById("limitBigSub").textContent =
+  "institutions where a perfect version of this model observes nothing at all in the regulator's stated reasons";
+document.getElementById("limitPlain").innerHTML =
+  "<b>In plain terms.</b> This model reads an application. It does not read who owns the " +
+  "borrower, whether the accounts are true, or whether the institution can pay its depositors " +
+  "tomorrow. A loan to a company connected to the lender's own directors can look like a sound " +
+  "credit on every field the model sees, so <b>the score would be correct and the answer would " +
+  "be wrong</b>. Of the " + LM.institutions + " institutions, <b>" + LM.clean_case +
+  "</b> have a bad loan book cited without related-party lending named beside it. That is the " +
+  "honest size of what better credit scoring addresses here.";
+
+drawCohort(); drawCutoff(); drawRemedies();
+document.getElementById("builtline").innerHTML =
+  "Every figure above comes from <code>reports/</code>. This page computes nothing.";
+</script>
+</body>
+</html>

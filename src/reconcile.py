@@ -55,6 +55,10 @@ DOCS = sorted(
     [p for p in ROOT.glob("*.md")]
     + [p for p in (ROOT / "docs").glob("*.md")]
     + [p for p in REPORTS.glob("*.md")]
+    # Phase 9 added powerbi/README.md, which quotes figures like any other
+    # document. A document this tool does not read is a document whose figures
+    # can go stale without anything noticing, which is the whole subject here.
+    + [p for p in (ROOT / "powerbi").glob("*.md")]
 )
 
 # Numbers that are not generated figures. Each one needs a reason, because this

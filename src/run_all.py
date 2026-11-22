@@ -71,6 +71,12 @@ STEPS: list[tuple[str, str, list[str], list[str], str]] = [
     ("limits",    "limits.py",     [],            [],
      "Phase 8: the Bank of Ghana's stated failure causes, against what this "
      "model observes. Depends on no model, only on a pinned input"),
+    ("dashboard", "build_dashboard.py", [],       ["evaluate", "inclusion",
+                                                   "business", "limits"],
+     "Phase 9: docs/index.html, built from the stores and computing nothing"),
+    ("powerbi",   "export_powerbi.py", [],        ["evaluate", "inclusion",
+                                                   "business", "limits"],
+     "the same figures as flat tables, for a reader who works in Power BI"),
 ]
 
 BY_NAME = {s[0]: s for s in STEPS}
