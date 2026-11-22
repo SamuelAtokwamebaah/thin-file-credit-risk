@@ -734,6 +734,60 @@ def phase7_reconciliation() -> str:
     return table(out, ["---", "---:"])
 
 
+# --------------------------------------------------------------------------
+# Phase 8, the limits
+# --------------------------------------------------------------------------
+
+def phase8_causes() -> str:
+    """The Bank of Ghana's stated causes, against what this model observes."""
+    L = _json("limits_metrics.json")
+    n = L["institutions"]
+    out = [["stated cause", "cited in", "share", "does this model observe it?"]]
+    for r in L["causes"]:
+        mark = "**in part**" if r["observed"] == "partly" else "no"
+        out.append([r["label"], f"{r['cited_in']} of {n}", pct(r["share"]), mark])
+    return table(out, ["---", "---:", "---:", "---"])
+
+
+def phase8_rollup() -> str:
+    """The same thing counted two ways: by cause, and by institution."""
+    L = _json("limits_metrics.json")
+    n = L["institutions"]
+    out = [["", "count"]]
+    out.append(["stated causes this model observes in part",
+                f"{L['causes_partly_observed']} of {len(L['causes'])}"])
+    out.append(["stated causes it does not observe at all",
+                f"**{L['causes_not_observed']} of {len(L['causes'])}**"])
+    out.append(["institutions with a stated cause it observes in part",
+                f"{L['institutions_with_a_cause_this_model_observes']} of {n}"])
+    out.append(["**institutions where it observes nothing in the notice**",
+                f"**{L['institutions_with_none']} of {n}**"])
+    out.append(["institutions with a non-performing book cited and no "
+                "related-party exposure beside it",
+                f"**{L['related_party']['high_npl_among_the_rest']} of {n}**"])
+    out.append(["mean stated causes per institution",
+                f"{L['mean_causes_per_institution']:.2f}"])
+    return table(out, ["---", "---:"])
+
+
+def phase8_cooccurrence() -> str:
+    """Related-party exposure against the causes cited beside it."""
+    L = _json("limits_metrics.json")
+    r = L["related_party"]
+    out = [["", f"related-party cited ({r['cited_in']})",
+            f"not cited ({r['without_it']})"]]
+    for label, a, b in (
+        ("misreporting or false accounting", "misreporting_among_them",
+         "misreporting_among_the_rest"),
+        ("liquidity failure", "liquidity_among_them", "liquidity_among_the_rest"),
+        ("high non-performing loans", "high_npl_among_them",
+         "high_npl_among_the_rest"),
+    ):
+        out.append([label, f"{r[a]} of {r['cited_in']}",
+                    f"{r[b]} of {r['without_it']}"])
+    return table(out, ["---", "---:", "---:"])
+
+
 def derived() -> dict:
     """Every quantity the documents derive from two or more stored values."""
     sc = _json("scorecard_metrics.json")

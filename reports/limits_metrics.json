@@ -1,0 +1,113 @@
+{
+  "institutions": 23,
+  "notice": "Bank of Ghana, 16 August 2019, revocation of 23 savings and loans and finance house licences",
+  "source": {
+    "primary_source": "Bank of Ghana, notice of revocation of licences of 23 savings and loans companies and finance houses, 16 August 2019. Archived unmodified in the compilation below as sources/bog-2019-08-16-savings-loans-revocation.pdf.",
+    "compilation": "Baah, S. A. K. Ghana Banking Sector Collapse: dataset and analysis. Zenodo. doi:10.5281/zenodo.22163244",
+    "compilation_doi_note": "That DOI resolves to the record titled 'Ghana's Banking Sector Collapse, 2017-2019: Open Dataset of 418 Resolved Institutions', version v1.2.0, published 16 October 2026, whose own DOI is 10.5281/zenodo.23422271. Checked on 22 November 2026.",
+    "taken_from": "data/savings_loans_verified.csv in the sibling working tree ghana-banking-collapse at commit a903505",
+    "source_file_sha256": "86eb64a58bb901017e9d808f650225e782863bdfa641143d6ffa47567d01b1a9",
+    "copied_on": "2026-11-22",
+    "licence": "The compilation is CC BY 4.0. The coding of stated causes into categories is the compilation's own work, not the Bank of Ghana's, and the notice is the authority for the underlying facts.",
+    "not_verified_here": "This copy was taken from the sibling working tree, which may differ from the archived v1.2.0. The sha256 above identifies exactly which bytes were read, so the two can be compared by anyone who cares to."
+  },
+  "classification_note": "the observability column is this project's judgement, stated cause by cause in src/limits.py with its reasoning. Everything else here is a count.",
+  "causes": [
+    {
+      "cause": "liquidity_failure",
+      "label": "liquidity failure, unable to pay depositors",
+      "cited_in": 21,
+      "share": 0.9130434782608695,
+      "observed": "no",
+      "reason": "a deposit run and a maturity mismatch are funding facts. Asset quality contributes to them, but no borrower's probability of default says when an institution runs out of cash"
+    },
+    {
+      "cause": "related_party_exposure",
+      "label": "related-party exposure",
+      "cited_in": 17,
+      "share": 0.7391304347826086,
+      "observed": "no",
+      "reason": "the model sees an application, not who owns the borrower. A loan to a company connected to the institution's own directors can look like an ordinary good credit on every field this model reads, and a high score on it is a correct score and the wrong answer"
+    },
+    {
+      "cause": "misreporting",
+      "label": "misreporting or false accounting",
+      "cited_in": 15,
+      "share": 0.6521739130434783,
+      "observed": "no",
+      "reason": "worse than invisible. A PD model fed accounts that do not reflect the book produces confident probabilities from false inputs, and nothing in the model can tell that its inputs were untrue"
+    },
+    {
+      "cause": "high_npl",
+      "label": "high non-performing loans",
+      "cited_in": 14,
+      "share": 0.6086956521739131,
+      "observed": "partly",
+      "reason": "ranking borrowers by default risk is what this model does, so better underwriting would mean fewer of these loans going bad. It is partly and not wholly because a non-performing book also reflects collections, forbearance and concentration, none of which a PD model touches"
+    },
+    {
+      "cause": "governance_failure",
+      "label": "governance failure",
+      "cited_in": 10,
+      "share": 0.43478260869565216,
+      "observed": "no",
+      "reason": "a board that approves what it should refuse is not a field in an application form"
+    },
+    {
+      "cause": "unauthorised_structural_change",
+      "label": "unauthorised structural change",
+      "cited_in": 7,
+      "share": 0.30434782608695654,
+      "observed": "no",
+      "reason": "a change of ownership or structure, which is a corporate act and not a credit decision"
+    },
+    {
+      "cause": "ignored_bog_recommendations",
+      "label": "ignored supervisory recommendations",
+      "cited_in": 6,
+      "share": 0.2608695652173913,
+      "observed": "no",
+      "reason": "a supervisory finding and the response to it happen at the institution, after the lending"
+    },
+    {
+      "cause": "failed_to_publish_accounts",
+      "label": "failed to publish accounts",
+      "cited_in": 4,
+      "share": 0.17391304347826086,
+      "observed": "no",
+      "reason": "the absence of a disclosure. A model consumes data; it cannot observe data that was never filed"
+    },
+    {
+      "cause": "stopped_prudential_returns",
+      "label": "stopped filing prudential returns",
+      "cited_in": 4,
+      "share": 0.17391304347826086,
+      "observed": "no",
+      "reason": "the same, and it is the supervisor's signal rather than the lender's. An institution that stops reporting is visible to the Bank of Ghana and invisible to any credit model inside it"
+    },
+    {
+      "cause": "ceased_ops_without_approval",
+      "label": "ceased operations without approval",
+      "cited_in": 3,
+      "share": 0.13043478260869565,
+      "observed": "no",
+      "reason": "an operational and licensing fact about the institution"
+    }
+  ],
+  "causes_partly_observed": 1,
+  "causes_not_observed": 9,
+  "institutions_with_a_cause_this_model_observes": 14,
+  "institutions_with_none": 9,
+  "related_party": {
+    "cited_in": 17,
+    "of": 23,
+    "misreporting_among_them": 14,
+    "misreporting_among_the_rest": 1,
+    "without_it": 6,
+    "liquidity_among_them": 15,
+    "liquidity_among_the_rest": 6,
+    "high_npl_among_them": 11,
+    "high_npl_among_the_rest": 3
+  },
+  "mean_causes_per_institution": 4.391304347826087
+}

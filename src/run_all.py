@@ -68,6 +68,9 @@ STEPS: list[tuple[str, str, list[str], list[str], str]] = [
      "Phase 7: expected against realised loss, and what each cutoff trades"),
     ("derived",   "figures.py",    ["--write"],   ["evaluate", "inclusion"],
      "every difference the documents quote, written down instead of subtracted"),
+    ("limits",    "limits.py",     [],            [],
+     "Phase 8: the Bank of Ghana's stated failure causes, against what this "
+     "model observes. Depends on no model, only on a pinned input"),
 ]
 
 BY_NAME = {s[0]: s for s in STEPS}

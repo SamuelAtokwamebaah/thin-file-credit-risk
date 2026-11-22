@@ -44,6 +44,12 @@ most wants answered.
 Obtaining the data is described in [docs/GETTING-THE-DATA.md](docs/GETTING-THE-DATA.md).
 It is not committed here and it is not redistributable.
 
+**Every limit this project carries is collected in
+[docs/PHASE8.md](docs/PHASE8.md)**, alongside the count that sets its scope: of
+the ten causes the Bank of Ghana gave for revoking 23 savings and loans
+licences in 2019, a borrower-level credit model observes one, in part, and for 9
+of the 23 institutions it observes nothing at all.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

@@ -82,6 +82,8 @@ ALLOWED: dict[str, str] = {
     "0.80265": "17th of 7,198 on the same leaderboard, cited not computed",
     "7198": "teams in the competition, cited from the leaderboard",
     "7,198": "the same, written with a separator",
+    "930": "Act 930, the Banks and Specialised Deposit-Taking Institutions "
+           "Act 2016, a statute number cited in Phase 8 and not computed",
     "365243": "the DAYS_EMPLOYED sentinel in the raw Kaggle file",
     "365,243": "the same, written with a separator",
     # structural numbers in prose
