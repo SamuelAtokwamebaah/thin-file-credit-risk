@@ -72,6 +72,11 @@ ALLOWED: dict[str, str] = {
     "20": "the held-out percentage, and the Phase 2 secondary-cohort threshold prose",
     "10": "the decline rate the inclusion test holds constant, as a percentage",
     "2": "the bureau-record ceiling for the secondary thin-file definition",
+    # Phase 7's loss assumptions, stated in PHASES.md before anything computes
+    # them. Each is labelled an assumption in every table where it appears.
+    "45%": "the Basel foundation-IRB LGD for senior unsecured exposures, an assumption",
+    "35%": "the low end of the LGD sensitivity range, a chosen value",
+    "60%": "the high end of the LGD sensitivity range, a chosen value",
     # external facts, each sourced in the document that states it
     "0.80561": "second place on the Home Credit private leaderboard, cited not computed",
     "0.80265": "17th of 7,198 on the same leaderboard, cited not computed",
@@ -122,6 +127,21 @@ SKIP_LINE = re.compile(r"^\s{0,3}(```|~~~)|^\s*\|?\s*-{3,}")
 # file, which is the difference between an exception a reader can audit and one
 # they have to go looking for.
 INLINE_ALLOW = re.compile(r"<!--\s*reconcile-allow:\s*(.+?)\s*-->")
+
+# A retraction runs to several lines. It states what was published, what the
+# figure actually is, and why the difference happened, and the superseded value
+# is usually not on the same line as the marker that excuses it. So a block may
+# be opened and closed explicitly:
+#
+#     <!-- reconcile-allow-begin: the figures below are the superseded pair -->
+#     > This table read 0.7435 before the row order was pinned.
+#     <!-- reconcile-allow-end -->
+#
+# The pair is deliberately verbose. An unclosed block would silently excuse the
+# rest of a document, so `tokens()` treats one as an error rather than letting
+# it swallow whatever follows.
+BLOCK_BEGIN = re.compile(r"<!--\s*reconcile-allow-begin:\s*(.+?)\s*-->")
+BLOCK_END = re.compile(r"<!--\s*reconcile-allow-end\s*-->")
 
 # Documents whose numbers describe something other than a result. Each needs a
 # reason, for the same purpose ALLOWED serves.
@@ -227,9 +247,25 @@ def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
     found: list[tuple[int, str]] = []
     excused = 0
     fenced = False
+    block_open_at = 0
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
+            continue
+        if BLOCK_BEGIN.search(line):
+            if block_open_at:
+                raise ValueError(
+                    f"line {n}: reconcile-allow-begin inside the block opened "
+                    f"at line {block_open_at}. Close that one first."
+                )
+            block_open_at = n
+            continue
+        if BLOCK_END.search(line):
+            if not block_open_at:
+                raise ValueError(
+                    f"line {n}: reconcile-allow-end with no block open."
+                )
+            block_open_at = 0
             continue
         if fenced or SKIP_LINE.match(line):
             continue
@@ -237,11 +273,16 @@ def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
         line = re.sub(r"`[^`]*`", " ", line)
         line = re.sub(r"\]\([^)]*\)", "] ", line)
         hits = NUMBER.findall(line)
-        if INLINE_ALLOW.search(line):
+        if block_open_at or INLINE_ALLOW.search(line):
             excused += len(hits)
             continue
         for num, pct in hits:
             found.append((n, num + pct))
+    if block_open_at:
+        raise ValueError(
+            f"reconcile-allow-begin at line {block_open_at} is never closed, "
+            f"so it would excuse every figure after it."
+        )
     return found, excused
 
 

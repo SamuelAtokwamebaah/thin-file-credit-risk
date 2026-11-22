@@ -1,13 +1,13 @@
-# Phase 5 — Evaluation, the way a credit risk team does it
+# Phase 5: Evaluation, the way a credit risk team does it
 
-> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
-> so the loader's row order varied between runs and the train/test split moved
-> with it despite the fixed seed. The order is now pinned and the pipeline has
-> been rebuilt, which changed every measured figure in this document. The
-> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
-> for the list of figures in this file that have not yet been restated from
-> them. The defect, and why a fixed seed was not enough, is entry 1 of
-> [docs/verification.md](verification.md).
+> **Restated 22 November 2026.** `src/prepare.py` had no `ORDER BY`, so the
+> loader's row order varied between runs and the train/test split moved with it
+> despite the fixed seed. The order is now pinned, the pipeline has been rebuilt,
+> and every figure in this document has been regenerated from `reports/` by
+> `python src/figures.py`, which exists so that no table here is ever typed by
+> hand again. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md); what it changed beyond the figures is
+> entry 15.
 
 **State: complete.**
 
@@ -30,10 +30,10 @@ model is oversold to someone who does not model for a living.
 
 ## Discrimination and calibration, on the held-out test set
 
-| | AUC | Gini | KS | Brier | worst band gap |
-|---|---|---|---|---|---|
-| scorecard | 0.7435 | 0.4870 | 0.3604 | 0.06869 | 1.05pp |
-| **challenger** | **0.7579** | **0.5159** | **0.3833** | **0.06771** | **0.76pp** |
+|  | AUC | Gini | KS | Brier | worst band gap | mean band gap |
+|---|---|---|---|---|---|---|
+| scorecard | 0.7442 | 0.4884 | 0.3670 | 0.06874 | 0.83pp | 0.26pp |
+| **challenger** | 0.7590 | 0.5180 | 0.3871 | 0.06770 | 0.71pp | 0.28pp |
 
 **Discrimination** is ranking. AUC is the chance a randomly chosen defaulter
 scores riskier than a randomly chosen non-defaulter. Gini is `2 x AUC - 1`, the
@@ -45,47 +45,55 @@ perfectly and still be wrong about the numbers. Phase 7 computes expected loss
 as PD times LGD times EAD, so a PD that is right in order but wrong in level
 produces a loss figure that is simply wrong.
 
-**The challenger wins on both.** It discriminates better and it is also better
-calibrated, on Brier score and on worst-band gap. There is no trade here: the
-only thing the scorecard buys is explainability.
+**The challenger wins discrimination outright, and calibration only in part.**
+It is ahead on AUC, Gini, KS, Brier score and worst-band gap, and marginally
+*behind* on the mean absolute band gap, 0.28pp against the scorecard's 0.26pp.
+So it is better where calibration is worst and slightly worse on average, which
+is not the clean sweep an earlier draft of this document claimed. The honest
+summary is that the challenger discriminates better and the two are level on
+calibration, and the only thing the scorecard buys is explainability.
 
 ## Calibration by score band, scorecard
 
 | band | applicants | predicted | actual | gap |
 |---|---|---|---|---|
-| 1 (safest) | 6,151 | 1.32% | 1.67% | +0.36pp |
-| 2 | 6,150 | 2.27% | 2.26% | -0.01pp |
-| 3 | 6,150 | 3.13% | 3.02% | -0.11pp |
-| 4 | 6,150 | 4.06% | 4.00% | -0.06pp |
-| 5 | 6,151 | 5.16% | 4.83% | -0.33pp |
-| 6 | 6,150 | 6.49% | 6.20% | -0.30pp |
-| 7 | 6,150 | 8.26% | 7.85% | -0.41pp |
-| 8 | 6,150 | 10.70% | 10.42% | -0.28pp |
-| 9 | 6,150 | 14.55% | 14.21% | -0.33pp |
-| 10 (riskiest) | 6,151 | 25.20% | 26.26% | +1.05pp |
+| 1 (safest) | 6,151 | 1.30% | 1.38% | +0.08pp |
+| 2 | 6,150 | 2.27% | 2.39% | +0.12pp |
+| 3 | 6,150 | 3.12% | 3.01% | -0.11pp |
+| 4 | 6,150 | 4.02% | 3.97% | -0.05pp |
+| 5 | 6,151 | 5.10% | 4.73% | -0.36pp |
+| 6 | 6,150 | 6.41% | 6.15% | -0.26pp |
+| 7 | 6,150 | 8.15% | 8.60% | +0.45pp |
+| 8 | 6,150 | 10.58% | 10.36% | -0.22pp |
+| 9 | 6,150 | 14.43% | 14.29% | -0.14pp |
+| 10 (riskiest) | 6,151 | 25.02% | 25.85% | +0.83pp |
 
 ![Calibration](../reports/figures/calibration.png)
 
 **This is good calibration.** Of the 6,150 applicants the model put in band 8 at
-10.70%, 10.42% actually defaulted. Nothing is off by more than about a
-percentage point anywhere in the range.
+10.58%, 10.36% actually defaulted. Nothing is off by more than 0.83 of a
+percentage point anywhere in the range, and the mean absolute gap across the ten
+bands is 0.26pp.
 
-There is a mild pattern worth naming rather than ignoring. Bands 2 through 9 all
-**over**-predict very slightly, while bands 1 and 10 **under**-predict. That is a
-gently S-shaped curve, meaning the model is marginally under-dispersed: it does
-not push its extremes quite far enough. In the riskiest band it says 25.20% when
-the truth is 26.26%, so it is **understating** risk where the money is.
+The errors do not form a tidy shape, and an earlier draft of this document
+claimed one that the pinned row order does not support. Bands 3 to 6 and 8 to 9
+**over**-predict; bands 1, 2, 7 and 10 **under**-predict. That alternation is
+consistent with noise at this sample size rather than with a systematic bias,
+and it should be described as noise.
 
-At about one percentage point it is not worth correcting, but it should be
-carried into Phase 7, where expected loss in the top band is the figure that
-matters most and will be understated by roughly 4% in relative terms.
+One feature of it is not noise and does matter. **The riskiest band is the one
+that under-predicts most**, saying 25.02% where the truth is 25.85%. That is the
+largest error in the table and it falls exactly where the money is. In relative
+terms the top band understates risk by about 3%, so expected loss computed from
+these probabilities in Phase 7 will be low by roughly that much in the band that
+dominates the total.
 
 ## Stability, and why this number proves very little
 
-| | train vs hold-out | train vs `application_test` |
+|  | PSI vs test | PSI vs `application_test` |
 |---|---|---|
-| scorecard | 0.0004 | 0.0007 |
-| challenger | 0.0003 | 0.0016 |
+| scorecard | 0.00024 | 0.00049 |
+| challenger | 0.00044 | 0.00135 |
 
 The population stability index compares the score distribution a model was built
 on against one it meets later. It needs no labels, which is why it is the

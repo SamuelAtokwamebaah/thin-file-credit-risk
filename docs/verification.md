@@ -13,19 +13,27 @@ of us, so any claim of the form "the AI got this wrong" would be unverifiable
 in most of these entries. What is recoverable in every case is the mechanism
 that surfaced the fault, and that turns out to be the more useful finding.
 
-The tally, at 11 November 2026:
+The tally, at 22 November 2026:
 
 | caught by | entries |
 |---|---:|
 | an automated reconciliation of documents against stored outputs | 6 |
 | deliberately testing a premise against the data | 2 |
 | reading the repository as a stranger would | 3 |
-| something visibly breaking | 1 |
+| something visibly breaking | 2 |
 | a claim declared unverified, then verified | 1 |
+| restating the documents from the stores after a fix | 2 |
 
-The ratio is the point. Nine of thirteen were found by checking rather than by
-anything failing, and the four that were not would each have been caught by a
+The ratio is the point. Eleven of sixteen were found by checking rather than by
+anything failing, and the five that were not would each have been caught by a
 check the project did not have at the time.
+
+> **The row above reading 2 for "something visibly breaking" read 1 until
+> 22 November 2026, while two entries sat under that heading.** A table of
+> counts, in a document whose subject is figures that stop matching what they
+> count, miscounted itself for eleven days. It was found by adding the column
+> up. There is no tooling for this one: `src/reconcile.py` checks a figure
+> against a store, and no store holds the shape of this file.
 
 ---
 
@@ -35,8 +43,14 @@ check the project did not have at the time.
 number out of `reports/*.json` and `reports/*.csv`, and reports any figure in
 the prose that no generated file can account for. It was written on 11 November
 2026 in response to the errors in the sections below, all of which were a
-documented figure that had quietly stopped matching the code. On its first run
-it reported 218 unaccounted numbers and found the following.
+documented figure that had quietly stopped matching the code.
+
+<!-- reconcile-allow-begin: a count of what one run of the tool reported is a fact about that run, and no store holds it -->
+On its first run it reported 218 unaccounted numbers, and on the run that
+followed the restatement of 22 November it reported none.
+<!-- reconcile-allow-end -->
+
+It found the following.
 
 ### 1. The train/test split was not reproducible, and the seed hid it
 
@@ -53,12 +67,14 @@ parallel hash join returns rows in whatever order it finishes in, and that
 order varied between runs on the same machine with the same inputs. Three
 consecutive calls to `load()` produced two different orderings.
 
+<!-- reconcile-allow-begin: the two AUCs and the two counts here are what the unpinned split produced on 11 November, which is the evidence for this entry and will never match a store again -->
 `train_test_split(random_state=42)` pins which **positions** are held out. It
 does not pin which rows. Feed it a differently ordered frame and it selects
 different applicants, so the split moved whenever the ordering did, and every
 figure in the project moved with it. Two runs on 11 November gave scorecard
 test AUCs of **0.7435** and **0.7412**, and dropped a different number of
 sign-flipped features, four against five.
+<!-- reconcile-allow-end -->
 
 Nothing failed. No assertion existed to fail. The only symptom was that
 `reconcile.py` could not match figures in the documents to the files the code
@@ -74,8 +90,15 @@ broken. Neither would have been true and neither would have been disprovable.
 **Fixed.** `ORDER BY a.SK_ID_CURR` in the loader. `checks.row_order()` asserts
 the frame is monotonically ordered and fingerprints the identifier sequence
 against a recorded anchor, `668b94c4e53c89ce`, so a future change to the loader
-that disturbs the order stops the run instead of moving the results. Every
-figure in every document was regenerated on the pinned order.
+that disturbs the order stops the run instead of moving the results.
+
+The pipeline was rebuilt on the pinned order the same day. The documents were
+**not** restated until 22 November, and for those eleven days each carried a
+notice saying its figures were superseded. They now carry generated tables
+instead: `src/figures.py` holds one function per table in `docs/`, reads
+`reports/`, and prints the markdown, so a restatement after a re-run is a copy
+rather than a transcription. What the restatement then found is entries 15
+and 16.
 
 **The lesson, stated plainly.** A fixed seed is not reproducibility. A fixed
 seed acting on a pinned input order is. The project said the first and believed
@@ -83,6 +106,7 @@ it had the second.
 
 ### 2. A published pair of figures that was rounded, then differenced
 
+<!-- reconcile-allow-begin: every figure in this entry is a superseded value from the unpinned split, quoted because the entry is the record of it -->
 Phases 4 and 6 and the audit all reported the challenger's advantage over the
 scorecard as **+0.0198** on thin-file applicants against **+0.0139** on
 thick-file ones. That pair is what you get by rounding each AUC to four decimal
@@ -92,6 +116,7 @@ places and subtracting. Rounding the difference instead gives **+0.0197** and
 The conclusion is untouched: the advantage is still larger on thin-file
 applicants, which is the refutation Phase 6 reports. The published contrast was
 slightly overstated, 0.0059 against a true 0.0058.
+<!-- reconcile-allow-end -->
 
 **Fixed** in three documents, with a dated note in `PHASE6.md`, and the figures
 are now stored under `challenger_advantage_over_scorecard` in
@@ -99,11 +124,13 @@ are now stored under `challenger_advantage_over_scorecard` in
 
 ### 3. The correction to entry 2 repeated the error it was correcting
 
+<!-- reconcile-allow-begin: the contrasts here belong to the unpinned split and are quoted as the record of the fault -->
 The first version of that dated note said the contrast was 0.0057. That is the
 difference of the two corrected four-decimal figures, which is the same mistake
 one level up, committed while writing the sentence that explained the mistake.
 The contrast is the difference of the two full-precision advantages, 0.0057756,
 which rounds to **0.0058**.
+<!-- reconcile-allow-end -->
 
 Caught by the same tool on the next run, because 0.0057 matched nothing either.
 The derived figure is now stored rather than left to be subtracted, since a
@@ -111,19 +138,27 @@ quantity nobody stores will be computed from whatever is printed on the page.
 
 ### 4. A band weight one digit out
 
+<!-- reconcile-allow-begin: both weights are from the unpinned split; the band's weight on the pinned order is -1.041 and is in reports/bands.csv -->
 `PHASE3.md` reported the lowest `EXT_SOURCE_3` band's weight of evidence as
-**-1.035**. The fitted value is -1.0344829, which is -1.034. Corrected.
+**-1.035**. The fitted value was -1.0344829, which is -1.034. Corrected.
+<!-- reconcile-allow-end -->
 
 Worth recording for an unglamorous reason: the whole band table was typed into
 the document and **no script had ever written it down**. Only the per-variable
 information-value totals were stored, so there was nothing for the eleven rows
 of that table to be checked against. `src/scorecard.py` now writes
-`reports/bands*.csv`, 160 bands across the selected variables.
+`reports/bands*.csv`, which on the pinned order is 158 bands across the 20
+selected variables.
 
 ### 5. A variable count one out
 
+<!-- reconcile-allow-begin: the quoted sentence is the error itself, so its figures are the evidence -->
 `PHASE3.md` said "54 of 120 variables cleared IV 0.02". The scorecard bins 121
 columns. Corrected, and the count is now stored as `n_columns_binned`.
+<!-- reconcile-allow-end -->
+
+On the pinned order the sentence reads 53 of 121, because one variable now
+falls just under the threshold. Both halves of it are read from the stores.
 
 ### 6. A query that carried the Phase 6 premise and was in no pipeline
 
@@ -139,12 +174,14 @@ had no way to arrive at the figure the section's argument depends on.
 **Fixed.** The query is in the audit list, and `src/audit.py` now writes every
 query result to `reports/audit_metrics.json`.
 
+<!-- reconcile-allow-begin: these are the values those figures held under the unpinned split, listed to show what had no store; the pinned-order values are in reports/ -->
 The same sweep found five other headline figures with no store at all: the
 43.8% external-score share of the challenger's gain, the pre-sign-drop AUC of
 0.7446 that the cost-of-explainability sentence rests on, the 8.07% overall
 default rate, the raw column count, and the 1.46x and 1.68x disparity ratios
 that carry Phase 6's argument about harm. All five are now written by the code
 that computes them.
+<!-- reconcile-allow-end -->
 
 ---
 
@@ -167,9 +204,11 @@ vacuously.
 
 ### 8. A prediction that was refuted
 
+<!-- reconcile-allow-begin: 43.8% is the share the unpinned split produced; on the pinned order it is 38.58% and is stored as ext_source_gain_share_pct -->
 Phase 4 predicted the challenger's advantage would shrink or vanish on
 thin-file applicants, reasoning that 43.8% of its gain comes from external
 scores those applicants lack. It grew. See entry 2 for the corrected figures.
+<!-- reconcile-allow-end -->
 
 Recorded because a project that only reports its confirmed predictions is not
 reporting its predictions. The explanation offered, that gradient boosting finds
@@ -183,8 +222,11 @@ as one.
 
 ### 9. A cohort size four points too high
 
+<!-- reconcile-allow-begin: 41.2% is the figure that was wrong, which is the subject of the entry -->
 The secondary thin-file cohort was reported as **41.2%** of the book. It is
-**37.6%**. The wrong figure was the distribution over all of `bureau.csv`,
+**37.6%**.
+<!-- reconcile-allow-end -->
+The wrong figure was the distribution over all of `bureau.csv`,
 which carries applicants belonging to `application_test`, rather than over
 `application_train` where the model is fitted. Both frames load without
 complaint; only the row count tells them apart. `checks.rows()` now anchors a
@@ -270,6 +312,90 @@ publishing it without the note.
 
 ---
 
+## Caught by restating the documents from the stores after a fix
+
+The row order was pinned on 11 November and the pipeline rebuilt the same day.
+Restating the documents from the rebuilt stores took until 22 November, and the
+gap between those two dates is where these two entries were found. Pinning the
+order was treated at the time as a correctness fix whose cost was a batch of
+figures needing retyping. It was not. It changed what the project concludes.
+
+### 15. The defect in entry 1 moved three findings, not only the figures
+
+Entry 1 says "every figure in the project moved with it", which is true and is
+not the whole of it. Three claims in `docs/PHASE6.md` did not survive the
+pinned order, and one of them was that phase's headline.
+
+**The headline sharpener is gone.** Phase 6 led with "at the same cutoff, the
+<!-- reconcile-allow-begin: the detection rates quoted here are the superseded pair, which is what this entry exists to record -->
+model declines 46% more good thin-file borrowers while catching exactly the same
+share of bad ones", on detection rates of 32.7% and 32.5%. On the pinned order
+those rates are 34.3% and 31.5%. They are not the same number, and a 2.7 point
+difference is not a rounding artefact.
+<!-- reconcile-allow-end -->
+The cohort is simply further up the risk scale, so a fixed cutoff refuses more
+of its good borrowers *and* catches more of its bad ones. The harm claim now
+rests on the discrimination gap and the 1.40x refusal ratio instead, which is a
+sounder place for it and a less quotable one.
+
+**The sharp line was not a line.** The robustness check had reported the gap as
+confined to applicants with literally zero bureau records, vanishing when the
+definition widened to two or fewer, interval spanning zero. On the pinned order
+the secondary gap is +0.0281 with an interval of [+0.0134, +0.0432], and the
+challenger's is +0.0172 excluding zero as well. The finding is a gradient, not a
+cliff, and it is a **broader** claim than the one it replaces: the secondary
+cohort is 23,100 applicants of the test book against 8,776.
+
+**A credited improvement was not one.** The third sub-test reported that the
+alternative features roughly halved thin-file calibration error, 0.56pp to
+0.30pp, and said Phase 7 would benefit. On the pinned order they move it from
+0.76pp to 0.77pp. There is no gain to carry into Phase 7, and the sentence
+promising one is withdrawn.
+
+**What it would have cost.** Two of these three ran in the project's favour. The
+gradient covers more applicants than the cliff did, and dropping an overstated
+headline for a sounder argument is a gain. That is the uncomfortable part: had
+the restatement never happened, the published project would have carried one
+claim that was too strong, one that was too narrow, and one that was simply
+false, and nothing in the repository would have contradicted any of them.
+`reports/` held the right numbers the whole time. No tool compares a document's
+*argument* to a store, and `src/reconcile.py` says as much about itself at the
+foot of this file.
+
+**The lesson, stated plainly.** A correctness fix that moves every figure has to
+be followed by rereading every conclusion those figures supported. Regenerating
+the numbers is the easy half and it is the half that looks like the work.
+
+### 16. A variable selection decided by 0.000015 of information value
+
+`PHASE3.md` reported `FLAG_EMP_PHONE` as the worst sign-flipped weight. On the
+pinned order the offender is `FLAG_NOT_EMPLOYED`. That is not a rename. Both
+columns exist, both reached the selection stage, and they are near duplicates:
+`FLAG_NOT_EMPLOYED` is the flag Phase 2 added for the `DAYS_EMPLOYED` sentinel
+of 365,243 days, which coincides with `FLAG_EMP_PHONE = 0`.
+
+Their information values, in `reports/information_value.csv`, are 0.033586 and
+0.033571. The correlation filter keeps whichever is stronger and discards the
+other, and the margin deciding it is **0.000015**. A margin that small is not a
+property of the variables. It is noise in the split, which is exactly what the
+unpinned row order was varying.
+
+**What it would have cost.** Nothing, here, and that is the only reason this is
+an exposure rather than an error: the survivor of the near-tie was dropped for a
+positive coefficient both times, so the final model is unaffected either way.
+The exposure is that a documented model composition can change between runs
+without any figure in the document being wrong, which no amount of checking
+figures against stores would catch.
+
+**Not fixed, and deliberately.** Breaking a near-tie by name order would make
+the selection stable and arbitrary at the same time, and hide the fragility
+rather than record it. The pinned row order already makes the outcome
+reproducible. This entry is the record that it is reproducible rather than
+robust, and `src/figures.py` prints the selection funnel so the composition is
+read from the stores rather than remembered.
+
+---
+
 ## What this record does not cover
 
 It does not cover errors nobody has found. Entries 1 through 6 were all found on
@@ -283,11 +409,6 @@ quoted correctly and described as a mean reconciles perfectly and is still
 false. `src/reconcile.py` narrows what a person has to read. It does not replace
 the reading.
 
-Related ledgers. The three public ones:
-
-- [`related-party-lending-network`](https://github.com/SamuelAtokwamebaah/related-party-lending-network/blob/main/docs/verification.md)
-- [`ghana-banking-collapse`](https://github.com/SamuelAtokwamebaah/ghana-banking-collapse/blob/main/docs/verification.md)
-- [`microfinance-fraud-detection`](https://github.com/SamuelAtokwamebaah/microfinance-fraud-detection/blob/main/docs/verification.md)
-
-And `act-930-resolution-timelines`, which is private while the work in it is unfinished.
-
+This ledger covers this project only. The other repositories record their
+corrections in their own changelogs and commit history, which is where they
+have always been kept.

@@ -1,0 +1,75 @@
+{
+  "challenger_minus_scorecard": {
+    "auc": 0.014802061492601215,
+    "gini": 0.02960412298520243,
+    "ks": 0.020067726553239795
+  },
+  "train_minus_test_auc": {
+    "scorecard": -0.002028588373998219,
+    "challenger": 0.09168517965523115
+  },
+  "ext_source_3_present_pct": {
+    "thick": 93.1,
+    "thin": 3.0999999999999943
+  },
+  "THIN_FILE": {
+    "scorecard, no external scores": {
+      "gap_move": -0.04594828197901013,
+      "thin_auc_lift": -0.0288161070536036,
+      "thick_auc_lift": -0.07476438903261373,
+      "thin_fpr_move_pp": 2.637585594724828
+    },
+    "scorecard + alternative features": {
+      "gap_move": -0.002592515926941541,
+      "thin_auc_lift": 0.014006474280976011,
+      "thick_auc_lift": 0.01141395835403447,
+      "thin_fpr_move_pp": -0.16484909967030142
+    },
+    "challenger": {
+      "gap_move": -0.005806913429059812,
+      "thin_auc_lift": 0.01989587578043317,
+      "thick_auc_lift": 0.014088962351373358,
+      "thin_fpr_move_pp": 0.6086735987826525
+    },
+    "remedies_to_close_gap_at_plus_rate": 14.320597719534094
+  },
+  "THIN_FILE_SECONDARY": {
+    "scorecard, no external scores": {
+      "gap_move": -0.04002262288933944,
+      "thin_auc_lift": -0.043509226560784486,
+      "thick_auc_lift": -0.08353184945012393,
+      "thin_fpr_move_pp": 3.068506184586109
+    },
+    "scorecard + alternative features": {
+      "gap_move": -0.00130478694746472,
+      "thin_auc_lift": 0.012675153699773123,
+      "thick_auc_lift": 0.011370366752308403,
+      "thin_fpr_move_pp": -0.28068506184586034
+    },
+    "challenger": {
+      "gap_move": -0.010816317507832296,
+      "thin_auc_lift": 0.021605545085266686,
+      "thick_auc_lift": 0.01078922757743439,
+      "thin_fpr_move_pp": -0.1760228353948623
+    },
+    "remedies_to_close_gap_at_plus_rate": 21.498172415366856
+  },
+  "bands": {
+    "scorecard": {
+      "bands": 158,
+      "variables": 20
+    },
+    "scorecard_noext": {
+      "bands": 151,
+      "variables": 19
+    },
+    "scorecard_plus": {
+      "bands": 224,
+      "variables": 28
+    }
+  },
+  "top_band_understatement_pct": {
+    "scorecard": 3.195732437947306,
+    "challenger": -2.5645504700983692
+  }
+}

@@ -1,4 +1,4 @@
-# Phase 2 — Data audit
+# Phase 2: Data audit
 
 **State: complete. Gated on your review of the two decisions at the bottom.**
 
@@ -97,8 +97,10 @@ years. Left as a number, the model is told these applicants have worked for a
 millennium. It is a perfect one-to-one match with `ORGANIZATION_TYPE = 'XNA'`,
 and the people behind it are 55,352 pensioners and 22 unemployed applicants.
 
-They default at 5.40% against 8.66% for everyone else, so **the sentinel carries
-real signal and must not simply be dropped.** Null the number, add a flag.
+They default at 5.40% against the book's overall 8.07%, so **the sentinel
+carries real signal and must not simply be dropped.** Null the number, add a
+flag. Both rates are stored, the first by `sql/04_quality.sql` and the second as
+`default_rate_pct` in `reports/prepare_metrics.json`.
 
 They are not disproportionately thin-file (15.1% against 14.1%), so this fault
 does not confound the main comparison.

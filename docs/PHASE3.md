@@ -1,13 +1,13 @@
-# Phase 3 — The champion model, an explainable scorecard
+# Phase 3: The champion model, an explainable scorecard
 
-> **Figures superseded, 11 November 2026.** `src/prepare.py` had no `ORDER BY`,
-> so the loader's row order varied between runs and the train/test split moved
-> with it despite the fixed seed. The order is now pinned and the pipeline has
-> been rebuilt, which changed every measured figure in this document. The
-> authoritative values are the ones in `reports/`; run `python src/reconcile.py`
-> for the list of figures in this file that have not yet been restated from
-> them. The defect, and why a fixed seed was not enough, is entry 1 of
-> [docs/verification.md](verification.md).
+> **Restated 22 November 2026.** `src/prepare.py` had no `ORDER BY`, so the
+> loader's row order varied between runs and the train/test split moved with it
+> despite the fixed seed. The order is now pinned, the pipeline has been rebuilt,
+> and every figure in this document has been regenerated from `reports/` by
+> `python src/figures.py`, which exists so that no table here is ever typed by
+> hand again. The defect, and why a fixed seed was not enough, is entry 1 of
+> [docs/verification.md](verification.md); what it changed beyond the figures is
+> entry 15.
 
 **State: fitted and measured. One known defect, described below, is yours to
 decide about.**
@@ -51,75 +51,89 @@ separates almost perfectly usually means something leaked.
 
 | band | rows | % | default rate | WoE | IV |
 |---|---|---|---|---|---|
-| (missing) | 48,662 | 19.8% | 9.37% | -0.163 | 0.006 |
-| b0 (lowest) | 19,878 | 8.1% | 19.82% | -1.034 | 0.132 |
-| b1 | 19,804 | 8.1% | 12.77% | -0.511 | 0.026 |
-| b2 | 20,013 | 8.1% | 9.40% | -0.167 | 0.002 |
-| b3 | 19,755 | 8.0% | 8.02% | +0.007 | 0.000 |
-| b5 | 19,710 | 8.0% | 5.28% | +0.455 | 0.014 |
-| b7 | 20,604 | 8.4% | 4.17% | +0.702 | 0.031 |
-| b9 (highest) | 19,662 | 8.0% | 3.21% | +0.972 | 0.051 |
+| (missing) | 48,805 | 19.8% | 9.28% | -0.152 | 0.005 |
+| b0 (lowest) | 19,723 | 8.0% | 19.92% | -1.041 | 0.133 |
+| b1 | 19,757 | 8.0% | 12.77% | -0.511 | 0.026 |
+| b2 | 20,001 | 8.1% | 9.78% | -0.210 | 0.004 |
+| b3 | 19,842 | 8.1% | 7.94% | +0.018 | 0.000 |
+| b4 | 19,513 | 7.9% | 6.18% | +0.287 | 0.006 |
+| b5 | 19,506 | 7.9% | 5.34% | +0.442 | 0.013 |
+| b6 | 20,444 | 8.3% | 4.84% | +0.545 | 0.020 |
+| b7 | 19,808 | 8.1% | 4.10% | +0.720 | 0.031 |
+| b8 | 18,902 | 7.7% | 3.48% | +0.891 | 0.042 |
+| b9 (highest) | 19,707 | 8.0% | 3.26% | +0.958 | 0.050 |
 
-**IV 0.326, "strong", and perfectly monotonic from b0 to b9.** Default risk
-falls steadily as the score rises, which is what a well-behaved variable looks
-like and is a check on the method as much as on the variable.
+**IV 0.330, "strong", and perfectly monotonic from b0 to b9.** Default risk
+falls steadily as the score rises, from 19.92% in the lowest band to 3.26% in
+the highest, which is what a well-behaved variable looks like and is a check on
+the method as much as on the variable.
 
-Note where the missing band sits: 9.37%, worse than average, between b1 and b2.
-Missingness is not noise here. It carries risk information of its own, and
-imputing it would have destroyed that.
+Note where the missing band sits: 9.28%, worse than the 8.07% book average, and
+between b2 and b3 rather than at either end. Missingness is not noise here. It
+carries risk information of its own, and imputing it would have destroyed
+that.
 
 ## Information value across all 121 columns
 
-| | IV | strength |
+|  | IV | strength |
 |---|---|---|
-| `EXT_SOURCE_3` | 0.3262 | strong |
-| `EXT_SOURCE_2` | 0.3057 | strong |
-| `EXT_SOURCE_1` | 0.1185 | medium |
-| `DAYS_EMPLOYED` | 0.1139 | medium |
-| `AMT_GOODS_PRICE` | 0.0922 | weak |
-| `DAYS_BIRTH` | 0.0843 | weak |
-| `OCCUPATION_TYPE` | 0.0806 | weak |
+| `EXT_SOURCE_3` | 0.3296 | strong |
+| `EXT_SOURCE_2` | 0.3030 | strong |
+| `EXT_SOURCE_1` | 0.1293 | medium |
+| `DAYS_EMPLOYED` | 0.1115 | medium |
+| `AMT_GOODS_PRICE` | 0.0913 | weak |
+| `DAYS_BIRTH` | 0.0867 | weak |
+| `OCCUPATION_TYPE` | 0.0823 | weak |
 
 Full ranking in [reports/information_value.csv](../reports/information_value.csv).
 
-**The two external scores are the top two by a wide margin**, and the third is
-fourth only because it is missing for 56% of everybody. That confirms Phase 2's
-reason for caring: the model's strongest inputs are exactly the ones unavailable
-to thin-file applicants.
+**The three external scores are the top three**, and the first two by a wide
+margin: `EXT_SOURCE_3` and `EXT_SOURCE_2` score three times what the strongest
+application-form variable manages. `EXT_SOURCE_1` ranks third on a much smaller
+IV only because it is missing for 56% of everybody, which holds its contribution
+down. That confirms Phase 2's reason for caring: the model's strongest inputs
+are exactly the ones unavailable to thin-file applicants.
 
 **Nothing scored above 0.5**, so no leakage was flagged.
 
-Selection: 54 of 121 variables cleared IV 0.02. Of those, 28 were dropped for
+Selection: 53 of 121 variables cleared IV 0.02. Of those, 27 were dropped for
 correlating above 0.80 with a stronger variable, since two variables that move
 together are one variable counted twice and make the weights unreadable. **26
-features remain.**
+features went to the fit.**
 
 ## How it performs
 
-| | AUC | Gini | KS |
+|  | AUC | Gini | KS |
 |---|---|---|---|
-| train | 0.7422 | 0.4843 | 0.3614 |
-| **test** | **0.7435** | **0.4870** | **0.3604** |
+| train | 0.7422 | 0.4843 | 0.3597 |
+| **test** | **0.7442** | **0.4884** | **0.3670** |
 
-Test scores marginally *above* train, so there is no overfitting to speak of.
-That is what 26 banded features and a regularised fit should look like.
+Test scores marginally *above* train on all three measures, so there is no
+overfitting to speak of. That is what 20 banded features and a regularised fit
+should look like.
 
 For context, the competition's winning scores were around 0.80, using all seven
 tables and large ensembles. This uses one table and a model you can read.
-**That comparison is from memory and must be checked against the public
-leaderboard at Phase 11 before it appears in the README.**
 
-## The defect: five sign flips
+That comparison was carried from memory for a month, with this paragraph saying
+so in bold. **It was checked against the public leaderboard on 11 November 2026
+and it holds**: second place scored 0.80561 on the private leaderboard and a
+solution ranked 17th of 7,198 scored 0.80265. It is now sourced rather than
+remembered, and entry 14 of [verification.md](verification.md) records both the
+check and the reason the declaration mattered more than the result.
 
-Five of the 26 fitted weights point the wrong way:
+## The defect: six sign flips
+
+Six of the 26 fitted weights point the wrong way:
 
 | feature | coefficient |
 |---|---|
-| `FLAG_EMP_PHONE` | +0.704 |
-| `AMT_CREDIT` | +0.188 |
-| `DAYS_BIRTH` | +0.130 |
-| `REG_CITY_NOT_WORK_CITY` | +0.098 |
-| `REGION_POPULATION_RELATIVE` | +0.062 |
+| `FLAG_NOT_EMPLOYED` | +0.6826 |
+| `DAYS_BIRTH` | +0.1999 |
+| `REG_CITY_NOT_WORK_CITY` | +0.1364 |
+| `AMT_CREDIT` | +0.1253 |
+| `NAME_INCOME_TYPE` | +0.0409 |
+| `REGION_POPULATION_RELATIVE` | +0.0004 |
 
 Weight of evidence is built so that higher means safer, so every coefficient in
 a model predicting default should be negative. A positive one means the model is
@@ -136,22 +150,28 @@ weights are negative. It usually costs very little discrimination, because a
 flipped variable is by definition one whose information another variable already
 carries.
 
-`FLAG_EMP_PHONE` at +0.70 is the serious one. The other four are small enough to
-be noise.
+`FLAG_NOT_EMPLOYED` at +0.68 is the serious one. The other five are small
+enough to be noise, and `REGION_POPULATION_RELATIVE` at +0.0004 is barely
+distinguishable from zero: it is dropped because the rule is "every weight
+negative", not because that weight means anything.
 
 ---
 
 ## Decision for you
 
 **DECIDED: fixed.** `src/scorecard.py` now fits, drops the worst offending
-variable, and refits until every weight is negative. Five rounds were needed,
-dropping `FLAG_EMP_PHONE`, `DAYS_BIRTH`, `AMT_CREDIT`, `REG_CITY_NOT_WORK_CITY`
-and `REGION_POPULATION_RELATIVE`, leaving **21 features, all weights negative**.
+variable, and refits until every weight is negative. Six rounds were needed,
+dropping `FLAG_NOT_EMPLOYED`, `DAYS_BIRTH`, `REG_CITY_NOT_WORK_CITY`,
+`AMT_CREDIT`, `NAME_INCOME_TYPE` and `REGION_POPULATION_RELATIVE`, leaving
+**20 features, all weights negative**.
 
-The cost was 0.0011 of test AUC, from 0.7446 to 0.7435. That is the expected
+The cost was 0.0011 of test AUC, from 0.7453 to 0.7442. That is the expected
 result rather than a lucky one: a variable whose weight flips is by definition
 one whose information another variable already carries, so removing it takes
-little with it. The figures in the table above are the corrected model.
+little with it. Both figures and the difference are stored under
+`test_auc_before_sign_drop` and `sign_discipline_auc_cost` in
+`reports/scorecard_metrics.json`, so the cost is read rather than subtracted.
+The figures in the table above are the corrected model.
 
 **Next:** Phase 4, LightGBM on the same split and the same seed, compared
 fairly.

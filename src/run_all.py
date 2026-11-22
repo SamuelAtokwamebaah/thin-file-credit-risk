@@ -64,6 +64,8 @@ STEPS: list[tuple[str, str, list[str], list[str], str]] = [
      "discrimination, calibration and stability for both models"),
     ("inclusion", "inclusion.py",  [],            ["scorecard", "noext", "plus", "challenger"],
      "Phase 6: who the models refuse, by cohort, with bootstrap intervals"),
+    ("derived",   "figures.py",    ["--write"],   ["evaluate", "inclusion"],
+     "every difference the documents quote, written down instead of subtracted"),
 ]
 
 BY_NAME = {s[0]: s for s in STEPS}

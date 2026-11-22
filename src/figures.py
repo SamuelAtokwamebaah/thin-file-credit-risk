@@ -1,0 +1,621 @@
+"""Generate every results table that appears in the documents.
+
+The project's governing rule is that no number appears in a document which the
+code does not produce. Tables were previously typed into the documents by hand,
+which is how a band weight came to be one digit out and how 140 figures came to
+be stale when the row order was pinned and the split moved.
+
+This module is the fix. Each table in `docs/` has a generator here, named for
+the document and section it belongs to, and the document carries the generated
+block. Restating a document after a re-run is then a copy, not a transcription.
+
+    python src/figures.py              # every table
+    python src/figures.py phase6       # every table whose name starts "phase6"
+    python src/figures.py --list       # the names
+    python src/figures.py --write      # reports/derived_metrics.json
+
+Nothing here reads a document or writes one. It reads `reports/` and prints.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORTS = ROOT / "reports"
+
+PRIMARY = "THIN_FILE"
+SECONDARY = "THIN_FILE_SECONDARY"
+SCORECARD = "scorecard"
+NOEXT = "scorecard, no external scores"
+PLUS = "scorecard + alternative features"
+CHALLENGER = "challenger"
+
+
+def _json(name: str) -> dict:
+    path = REPORTS / name
+    if not path.exists():
+        raise SystemExit(
+            f"{path.relative_to(ROOT)} is missing. Run the pipeline first:\n"
+            f"    python src/run_all.py"
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _csv(name: str) -> list[dict]:
+    path = REPORTS / name
+    if not path.exists():
+        raise SystemExit(
+            f"{path.relative_to(ROOT)} is missing. Run the pipeline first:\n"
+            f"    python src/run_all.py"
+        )
+    with path.open(newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def table(rows: list[list[str]], align: list[str] | None = None) -> str:
+    """Render a markdown table. rows[0] is the header."""
+    head, body = rows[0], rows[1:]
+    if align is None:
+        align = ["---"] * len(head)
+    out = ["| " + " | ".join(head) + " |", "|" + "|".join(align) + "|"]
+    for r in body:
+        out.append("| " + " | ".join(r) + " |")
+    return "\n".join(out)
+
+
+def pct(x: float, dp: int = 1) -> str:
+    return f"{x * 100:.{dp}f}%"
+
+
+def pp(x: float, dp: int = 2) -> str:
+    return f"{x:+.{dp}f}pp"
+
+
+def verdict(gap: dict) -> str:
+    return "**real**" if gap["excludes_zero"] else "*not demonstrated*"
+
+
+def ci(gap: dict) -> str:
+    return f"[{gap['ci_low']:+.4f}, {gap['ci_high']:+.4f}]"
+
+
+# --------------------------------------------------------------------------
+# Phase 3, the champion scorecard
+# --------------------------------------------------------------------------
+
+def phase3_bands_ext3() -> str:
+    """EXT_SOURCE_3 binned, the worked example."""
+    rows = [r for r in _csv("bands.csv") if r["column"] == "EXT_SOURCE_3"]
+    out = [["band", "rows", "%", "default rate", "WoE", "IV"]]
+    for r in rows:
+        label = r["bin"]
+        if label == "b0":
+            label = "b0 (lowest)"
+        elif label == rows[-1]["bin"]:
+            label = f"{label} (highest)"
+        out.append([
+            label,
+            f"{int(r['n']):,}",
+            pct(float(r["pct_of_rows"])),
+            pct(float(r["default_rate"]), 2),
+            f"{float(r['woe']):+.3f}",
+            f"{float(r['iv']):.3f}",
+        ])
+    return table(out)
+
+
+def phase3_iv_top() -> str:
+    """The strongest variables by information value."""
+    rows = _csv("information_value.csv")[:7]
+    out = [["", "IV", "strength"]]
+    for r in rows:
+        out.append([f"`{r['column']}`", f"{float(r['iv']):.4f}", r["strength"]])
+    return table(out)
+
+
+def phase3_selection() -> str:
+    """The selection funnel, as a sentence rather than a table."""
+    sc = _json("scorecard_metrics.json")
+    iv = _csv("information_value.csv")
+    binned = sc["n_columns_binned"]
+    cleared = sum(1 for r in iv if float(r["iv"]) >= 0.02)
+    fitted = len(sc["first_fit_coefs"])
+    kept = sc["n_features"]
+    dropped_corr = cleared - fitted
+    dropped_sign = len(sc["dropped_for_sign"])
+    return (
+        f"{cleared} of {binned} variables cleared IV 0.02. Of those, "
+        f"{dropped_corr} were dropped for correlating above 0.80 with a "
+        f"stronger variable. {fitted} were fitted, and {dropped_sign} of those "
+        f"were dropped for a positive coefficient, leaving {kept}."
+    )
+
+
+def phase3_performance() -> str:
+    """Scorecard train and test discrimination."""
+    sc = _json("scorecard_metrics.json")
+    out = [["", "AUC", "Gini", "KS"]]
+    for label, key in (("train", "train"), ("**test**", "test")):
+        b = sc[key]
+        bold = "**{}**".format if key == "test" else str
+        out.append([
+            label,
+            bold(f"{b['auc']:.4f}"),
+            bold(f"{b['gini']:.4f}"),
+            bold(f"{b['ks']:.4f}"),
+        ])
+    return table(out)
+
+
+def phase3_sign_flips() -> str:
+    """The fitted weights that pointed the wrong way and were dropped."""
+    sc = _json("scorecard_metrics.json")
+    coefs = sc["dropped_for_sign_coefs"]
+    out = [["feature", "coefficient"]]
+    for name in sorted(coefs, key=lambda k: -coefs[k]):
+        out.append([f"`{name}`", f"{coefs[name]:+.4f}"])
+    return table(out)
+
+
+def phase3_sign_cost() -> str:
+    """What the sign discipline cost in AUC."""
+    sc = _json("scorecard_metrics.json")
+    return (
+        f"test AUC {sc['test_auc_before_sign_drop']:.4f} before the drop, "
+        f"{sc['test']['auc']:.4f} after, a cost of "
+        f"{sc['sign_discipline_auc_cost']:.4f}"
+    )
+
+
+# --------------------------------------------------------------------------
+# Phase 4, the challenger
+# --------------------------------------------------------------------------
+
+def phase4_comparison() -> str:
+    """Scorecard against challenger on the held-out test set."""
+    sc = _json("scorecard_metrics.json")
+    ch = _json("challenger_metrics.json")
+    out = [["", "features", "train AUC", "test AUC", "test Gini", "test KS"]]
+    out.append([
+        "scorecard", str(sc["n_features"]),
+        f"{sc['train']['auc']:.4f}", f"{sc['test']['auc']:.4f}",
+        f"{sc['test']['gini']:.4f}", f"{sc['test']['ks']:.4f}",
+    ])
+    out.append([
+        "**challenger**", str(ch["n_features"]),
+        f"{ch['train']['auc']:.4f}", f"**{ch['test']['auc']:.4f}**",
+        f"{ch['test']['gini']:.4f}", f"{ch['test']['ks']:.4f}",
+    ])
+    out.append([
+        "gap", "", "",
+        f"**{ch['test']['auc'] - sc['test']['auc']:+.4f}**",
+        f"{ch['test']['gini'] - sc['test']['gini']:+.4f}",
+        f"{ch['test']['ks'] - sc['test']['ks']:+.4f}",
+    ])
+    return table(out)
+
+
+def phase4_overfit() -> str:
+    """Train-to-test fall, which the AUC column hides.
+
+    The gap column is train minus test, so a positive number is the amount of
+    apparent strength that does not survive out of sample.
+    """
+    sc = _json("scorecard_metrics.json")
+    ch = _json("challenger_metrics.json")
+    out = [["", "train", "test", "train minus test"]]
+    for label, m in (("scorecard", sc), ("challenger", ch)):
+        out.append([
+            label, f"{m['train']['auc']:.4f}", f"{m['test']['auc']:.4f}",
+            f"**{m['train']['auc'] - m['test']['auc']:+.4f}**",
+        ])
+    return table(out)
+
+
+def phase4_importance() -> str:
+    """What the challenger leans on."""
+    rows = _csv("challenger_importance.csv")[:6]
+    out = [["feature", "share of total gain"]]
+    for r in rows:
+        out.append([f"`{r['feature']}`", f"{float(r['share_pct']):.2f}%"])
+    return table(out)
+
+
+# --------------------------------------------------------------------------
+# Phase 5, evaluation
+# --------------------------------------------------------------------------
+
+def phase5_headline() -> str:
+    """Discrimination and calibration side by side."""
+    ev = _json("evaluation_metrics.json")
+    out = [["", "AUC", "Gini", "KS", "Brier", "worst band gap", "mean band gap"]]
+    for label, key in (("scorecard", "scorecard"), ("**challenger**", "challenger")):
+        m = ev[key]
+        out.append([
+            label, f"{m['auc']:.4f}", f"{m['gini']:.4f}", f"{m['ks']:.4f}",
+            f"{m['brier']:.5f}", f"{m['worst_band_gap_pp']:.2f}pp",
+            f"{m['mean_abs_band_gap_pp']:.2f}pp",
+        ])
+    return table(out)
+
+
+def _calibration(key: str) -> str:
+    ev = _json("evaluation_metrics.json")
+    rows = ev[key]
+    out = [["band", "applicants", "predicted", "actual", "gap"]]
+    for r in rows:
+        label = str(r["band"])
+        if r["band"] == 1:
+            label = "1 (safest)"
+        elif r["band"] == len(rows):
+            label = f"{r['band']} (riskiest)"
+        out.append([
+            label, f"{r['applicants']:,}",
+            pct(r["predicted"], 2), pct(r["actual"], 2), pp(r["gap_pp"]),
+        ])
+    return table(out)
+
+
+def phase5_calibration_scorecard() -> str:
+    """Calibration by score band, scorecard."""
+    return _calibration("scorecard_calibration")
+
+
+def phase5_calibration_challenger() -> str:
+    """Calibration by score band, challenger."""
+    return _calibration("challenger_calibration")
+
+
+def phase5_psi() -> str:
+    """Population stability, which is a check on the split not on the model."""
+    ev = _json("evaluation_metrics.json")
+    out = [["", "PSI vs test", "PSI vs `application_test`"]]
+    for label, key in (("scorecard", "scorecard"), ("challenger", "challenger")):
+        m = ev[key]
+        out.append([
+            label, f"{m['psi_vs_test']:.5f}", f"{m['psi_vs_application_test']:.5f}",
+        ])
+    return table(out)
+
+
+# --------------------------------------------------------------------------
+# Phase 6, the inclusion test
+# --------------------------------------------------------------------------
+
+def phase6_headline() -> str:
+    """The scorecard at one policy cutoff, primary definition."""
+    inc = _json("inclusion_metrics.json")
+    b = inc[PRIMARY][SCORECARD]
+    t, k = b["thin"], b["thick"]
+    out = [["scorecard, primary definition", "thin file", "thick file"]]
+    out.append(["applicants", f"{t['n']:,}", f"{k['n']:,}"])
+    out.append([
+        "actual default rate",
+        pct(t["default_rate"], 2), pct(k["default_rate"], 2),
+    ])
+    out.append([
+        "**good borrowers refused**",
+        f"**{pct(t['false_positive_rate'])}**", f"**{pct(k['false_positive_rate'])}**",
+    ])
+    out.append([
+        "bad borrowers caught",
+        pct(t["true_positive_rate"]), pct(k["true_positive_rate"]),
+    ])
+    return table(out)
+
+
+def phase6_discrimination() -> str:
+    """The AUC gap under both cohort definitions, both models."""
+    inc = _json("inclusion_metrics.json")
+    out = [["", "thin AUC", "thick AUC", "gap", "95% CI", "verdict"]]
+    for cohort, heading in (
+        (PRIMARY, "**Primary: zero bureau records**"),
+        (SECONDARY, "**Secondary: 2 or fewer records**"),
+    ):
+        out.append([heading, "", "", "", "", ""])
+        for model in (SCORECARD, CHALLENGER):
+            b = inc[cohort][model]
+            g = b["auc_gap"]
+            out.append([
+                model, f"{b['thin']['auc']:.4f}", f"{b['thick']['auc']:.4f}",
+                f"{g['gap']:+.4f}", ci(g), verdict(g),
+            ])
+    return table(out)
+
+
+def phase6_false_positive_ratios() -> str:
+    """The refusal disparity, every model and both definitions."""
+    inc = _json("inclusion_metrics.json")
+    out = [["", "primary", "secondary"]]
+    for model in (SCORECARD, NOEXT, PLUS, CHALLENGER):
+        out.append([
+            model,
+            f"{inc[PRIMARY][model]['false_positive_rate_ratio']:.2f}x",
+            f"{inc[SECONDARY][model]['false_positive_rate_ratio']:.2f}x",
+        ])
+    return table(out)
+
+
+def _remedy_contrast(base: str, other: str, cohort: str = PRIMARY) -> str:
+    inc = _json("inclusion_metrics.json")
+    a, b = inc[cohort][base], inc[cohort][other]
+    rows = [
+        ("thin AUC", f"{a['thin']['auc']:.4f}", f"{b['thin']['auc']:.4f}"),
+        ("thick AUC", f"{a['thick']['auc']:.4f}", f"{b['thick']['auc']:.4f}"),
+        ("AUC gap",
+         f"{a['auc_gap']['gap']:+.4f} {verdict(a['auc_gap'])}",
+         f"{b['auc_gap']['gap']:+.4f} {verdict(b['auc_gap'])}"),
+        ("**good thin-file borrowers refused**",
+         f"**{pct(a['thin']['false_positive_rate'])}**",
+         f"**{pct(b['thin']['false_positive_rate'])}**"),
+        ("good thick-file borrowers refused",
+         pct(a["thick"]["false_positive_rate"]),
+         pct(b["thick"]["false_positive_rate"])),
+        ("ratio",
+         f"{a['false_positive_rate_ratio']:.2f}x",
+         f"**{b['false_positive_rate_ratio']:.2f}x**"),
+        ("thin-file calibration gap",
+         f"{a['thin']['mean_abs_calibration_gap_pp']:.2f}pp",
+         f"{b['thin']['mean_abs_calibration_gap_pp']:.2f}pp"),
+    ]
+    return rows
+
+
+def phase6_noext() -> str:
+    """Withholding the external scores, the first remedy."""
+    rows = _remedy_contrast(SCORECARD, NOEXT)
+    out = [["scorecard, primary definition", "with external scores", "without"]]
+    out.extend([list(r) for r in rows])
+    return table(out)
+
+
+def phase6_plus() -> str:
+    """Adding bureau-free alternative features, the third remedy."""
+    rows = _remedy_contrast(SCORECARD, PLUS)
+    out = [["scorecard, primary definition", "baseline", "+ alternative features"]]
+    out.extend([list(r) for r in rows])
+    return table(out)
+
+
+def phase6_advantage() -> str:
+    """The challenger's edge over the scorecard, by cohort."""
+    inc = _json("inclusion_metrics.json")
+    out = [["", "challenger minus scorecard, AUC"]]
+    a = inc[PRIMARY]["challenger_advantage_over_scorecard"]
+    out.append(["thin file", f"**{a['thin']:+.4f}**"])
+    out.append(["thick file", f"{a['thick']:+.4f}"])
+    out.append(["contrast", f"{a['contrast']:.4f}"])
+    return table(out)
+
+
+def phase6_remedies() -> str:
+    """Every remedy tested, against the gap and against the harm."""
+    inc = _json("inclusion_metrics.json")
+    base = inc[PRIMARY][SCORECARD]
+    base_gap = base["auc_gap"]["gap"]
+    base_fpr = base["thin"]["false_positive_rate"]
+    out = [["", "gap", "effect on the gap", "good thin-file refused"]]
+    for label, model in (
+        ("withhold the external scores", NOEXT),
+        ("add alternative features", PLUS),
+        ("use gradient boosting", CHALLENGER),
+    ):
+        b = inc[PRIMARY][model]
+        g = b["auc_gap"]
+        move = g["gap"] - base_gap
+        fpr = b["thin"]["false_positive_rate"]
+        direction = "better" if fpr < base_fpr else "**worse**"
+        out.append([
+            label,
+            f"{g['gap']:+.4f} {verdict(g)}",
+            f"{move:+.4f}",
+            f"{pct(base_fpr)} to {pct(fpr)}, {direction}",
+        ])
+    return table(out)
+
+
+def phase6_coverage() -> str:
+    """The Phase 6 premise: in-house history reaches both cohorts."""
+    aud = _json("audit_metrics.json")
+    rows = aud["06_in_house_history.sql"]
+    hinge = {r["cohort"]: r for r in aud["01_thin_file_hinge.sql"]}
+    out = [["cohort", "applicants", "with in-house history", "`EXT_SOURCE_3` present"]]
+    for r in rows:
+        name = r["cohort"]
+        h = next(
+            (v for k, v in hinge.items() if ("thin" in k) == ("thin" in name)), None
+        )
+        present = f"{100 - h['ext3_missing_pct']:.1f}%" if h else "n/a"
+        out.append([
+            name, f"{r['applicants']:,}",
+            f"{r['pct_with_in_house_history']:.1f}%", present,
+        ])
+    return table(out)
+
+
+# --------------------------------------------------------------------------
+# The audit's claims table
+# --------------------------------------------------------------------------
+
+def audit_claims() -> str:
+    """Every headline claim, its value, and the script that writes it."""
+    sc = _json("scorecard_metrics.json")
+    ch = _json("challenger_metrics.json")
+    inc = _json("inclusion_metrics.json")
+    aud = _json("audit_metrics.json")
+    hinge = {r["cohort"]: r for r in aud["01_thin_file_hinge.sql"]}
+    thin_h = next(v for k, v in hinge.items() if "thin" in k)
+    thick_h = next(v for k, v in hinge.items() if "thin" not in k)
+    house = {r["cohort"]: r for r in aud["06_in_house_history.sql"]}
+    thin_ho = next(v for k, v in house.items() if "thin" in k)
+    thick_ho = next(v for k, v in house.items() if "thin" not in k)
+    p = inc[PRIMARY][SCORECARD]
+    s = inc[SECONDARY][SCORECARD]
+    out = [["claim", "value", "produced by"]]
+    out.append([
+        "`EXT_SOURCE_3` missing, thin vs thick",
+        f"{thin_h['ext3_missing_pct']:.1f}% vs {thick_h['ext3_missing_pct']:.1f}%",
+        "`sql/01_thin_file_hinge.sql`",
+    ])
+    out.append([
+        "external scores' share of challenger gain",
+        f"{ch['ext_source_gain_share_pct']:.2f}%", "`src/challenger.py`",
+    ])
+    out.append([
+        "scorecard test AUC", f"{sc['test']['auc']:.4f}", "`src/scorecard.py`",
+    ])
+    out.append([
+        "challenger test AUC", f"{ch['test']['auc']:.4f}", "`src/challenger.py`",
+    ])
+    out.append([
+        "good thin-file borrowers refused",
+        f"{pct(p['thin']['false_positive_rate'])} vs {pct(p['thick']['false_positive_rate'])}",
+        "`src/inclusion.py`",
+    ])
+    out.append([
+        "bad borrowers caught, thin vs thick",
+        f"{pct(p['thin']['true_positive_rate'])} vs {pct(p['thick']['true_positive_rate'])}",
+        "`src/inclusion.py`",
+    ])
+    out.append([
+        "AUC gap, primary definition",
+        f"{p['auc_gap']['gap']:+.4f} {ci(p['auc_gap'])}", "`src/inclusion.py`",
+    ])
+    out.append([
+        "AUC gap, secondary definition",
+        f"{s['auc_gap']['gap']:+.4f} {ci(s['auc_gap'])}", "`src/inclusion.py`",
+    ])
+    out.append([
+        "in-house history coverage",
+        f"{thin_ho['pct_with_in_house_history']:.1f}% vs {thick_ho['pct_with_in_house_history']:.1f}%",
+        "`sql/06_in_house_history.sql`",
+    ])
+    return table(out)
+
+
+# --------------------------------------------------------------------------
+# Derived quantities
+# --------------------------------------------------------------------------
+# A difference between two stored numbers is itself a number in a document, and
+# entry 3 of docs/verification.md is what happens when such a figure is left to
+# be computed on the page: it was subtracted from two already-rounded values and
+# published wrong, twice. So every difference a table or a sentence here relies
+# on is written to its own store, and `src/reconcile.py` checks the documents
+# against that store like any other.
+
+def derived() -> dict:
+    """Every quantity the documents derive from two or more stored values."""
+    sc = _json("scorecard_metrics.json")
+    ch = _json("challenger_metrics.json")
+    ev = _json("evaluation_metrics.json")
+    inc = _json("inclusion_metrics.json")
+    aud = _json("audit_metrics.json")
+    hinge = {("thin" if "thin" in r["cohort"] else "thick"): r
+             for r in aud["01_thin_file_hinge.sql"]}
+
+    out: dict = {}
+
+    out["challenger_minus_scorecard"] = {
+        k: ch["test"][k] - sc["test"][k] for k in ("auc", "gini", "ks")
+    }
+    out["train_minus_test_auc"] = {
+        "scorecard": sc["train"]["auc"] - sc["test"]["auc"],
+        "challenger": ch["train"]["auc"] - ch["test"]["auc"],
+    }
+    out["ext_source_3_present_pct"] = {
+        side: 100 - r["ext3_missing_pct"] for side, r in hinge.items()
+    }
+
+    # what each remedy did to the gap, and to each cohort's discrimination
+    for cohort in (PRIMARY, SECONDARY):
+        base = inc[cohort][SCORECARD]
+        block: dict = {}
+        for model in (NOEXT, PLUS, CHALLENGER):
+            b = inc[cohort][model]
+            block[model] = {
+                "gap_move": b["auc_gap"]["gap"] - base["auc_gap"]["gap"],
+                "thin_auc_lift": b["thin"]["auc"] - base["thin"]["auc"],
+                "thick_auc_lift": b["thick"]["auc"] - base["thick"]["auc"],
+                "thin_fpr_move_pp": (
+                    b["thin"]["false_positive_rate"]
+                    - base["thin"]["false_positive_rate"]
+                ) * 100,
+            }
+        # how many remedies of the mildest kind would close the gap, which is
+        # a rhetorical figure in PHASE6.md and so is computed rather than guessed
+        move = block[PLUS]["gap_move"]
+        block["remedies_to_close_gap_at_plus_rate"] = (
+            abs(base["auc_gap"]["gap"] / move) if move else None
+        )
+        out[cohort] = block
+
+    # how many bands each fit produced, which docs/verification.md quotes
+    for label, name in (
+        ("scorecard", "bands.csv"),
+        ("scorecard_noext", "bands_noext.csv"),
+        ("scorecard_plus", "bands_plus.csv"),
+    ):
+        rows = _csv(name)
+        out.setdefault("bands", {})[label] = {
+            "bands": len(rows),
+            "variables": len({r["column"] for r in rows}),
+        }
+
+    # the top calibration band understates risk; Phase 7 needs the relative size
+    for key in ("scorecard", "challenger"):
+        band = ev[f"{key}_calibration"][-1]
+        out.setdefault("top_band_understatement_pct", {})[key] = (
+            band["gap_pp"] / 100 / band["actual"] * 100
+        )
+    return out
+
+
+def write_store() -> Path:
+    """Write reports/derived_metrics.json."""
+    path = REPORTS / "derived_metrics.json"
+    path.write_text(json.dumps(derived(), indent=2), encoding="utf-8")
+    return path
+
+
+TABLES = {
+    name: fn
+    for name, fn in sorted(globals().items())
+    if callable(fn)
+    and not name.startswith("_")
+    and (name.startswith("phase") or name.startswith("audit"))
+}
+
+
+def main(argv: list[str]) -> int:
+    if "--write" in argv:
+        path = write_store()
+        print(f"  wrote {path.relative_to(ROOT)}")
+        return 0
+    if "--list" in argv:
+        for name, fn in TABLES.items():
+            print(f"  {name:34s} {(fn.__doc__ or '').splitlines()[0]}")
+        return 0
+    prefixes = [a for a in argv if not a.startswith("-")]
+    chosen = {
+        n: f for n, f in TABLES.items()
+        if not prefixes or any(n.startswith(p) for p in prefixes)
+    }
+    if not chosen:
+        print(f"no table matches {prefixes}. --list shows the names.")
+        return 1
+    for name, fn in chosen.items():
+        print(f"\n### {name}")
+        doc = (fn.__doc__ or "").splitlines()[0]
+        if doc:
+            print(f"# {doc}")
+        print()
+        print(fn())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
