@@ -158,9 +158,9 @@ be stale when a defect was fixed upstream.
 
 ## What went wrong in here
 
-[docs/verification.md](docs/verification.md) is the running ledger: **eighteen
-entries**, what each would have cost, and the thing that found it. **Thirteen of
-the eighteen were found by a check rather than by anything breaking**, and the
+[docs/verification.md](docs/verification.md) is the running ledger: **twenty-one
+entries**, what each would have cost, and the thing that found it. **Sixteen of
+the twenty-one were found by a check rather than by anything breaking**, and the
 five that were not would each have been caught by a check the project did not
 have at the time.
 
@@ -175,6 +175,13 @@ correctness fix whose cost was a batch of figures needing retyping. It was not.
 **Three conclusions in Phase 6 did not survive it, including that phase's
 headline**, and nothing in the repository would have contradicted them, because
 no tool compares a document's argument to a store.
+
+Entry 21 is the one that closes the loop. Pinning the order in `prepare.py` was
+treated as the fix for entry 1. It was the fix at the site of entry 1. **Three
+more instances of the same class sat in `sql/` for the eleven weeks that
+followed**, and the clean-clone rebuild in Phase 11 is what found them. A fix
+applied where a defect was found is not a fix applied to its class, and the
+difference is invisible until something re-runs from nothing.
 
 ## Scope and limits
 
@@ -206,8 +213,9 @@ powerbi/         the same figures as flat tables, and a Power BI model
 ```
 
 [PHASES.md](PHASES.md) sets out what each phase produces and what has to be true
-before the next one starts. Phases 1 to 10 are complete. Phase 11 is a clean
-clone, a full re-run, and every published figure re-derived from it.
+before the next one starts. **All eleven are complete.** Phase 11 was a clean
+clone, a full re-run from the raw CSVs, and every published figure re-derived
+from it; [docs/PHASE11.md](docs/PHASE11.md) reports what that found.
 
 ## Related work
 

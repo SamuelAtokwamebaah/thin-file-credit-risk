@@ -144,3 +144,7 @@ Clean clone, full re-run, every number in the README and the dashboard
 re-derived from the code. Mismatches listed. Fixed before the push.
 
 **Gate:** zero unexplained mismatches.
+
+**Met.** [docs/PHASE11.md](docs/PHASE11.md) reports what the rebuild found: four
+defects in three entries of the ledger, and every stored figure reproducing
+exactly from a clean clone once they were fixed.
