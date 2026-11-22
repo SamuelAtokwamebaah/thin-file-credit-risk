@@ -95,10 +95,15 @@ light one. Both were rendered and looked at before this document was written.
 
 ## The Power BI pack
 
-A second audience wants the numbers in their own tool.
-[powerbi/](../powerbi/) holds seven flat tables written by
-`src/export_powerbi.py` from the same stores, with
-[powerbi/README.md](../powerbi/README.md) carrying the load steps, the
+**The gate above is met without this.** `docs/index.html` is Phase 9's
+deliverable, and nothing in the project needs a second tool. What follows is
+kept for a reader who would rather work in their own, and for what building the
+model demonstrates.
+
+[powerbi/](../powerbi/) holds eight flat tables written by
+`src/export_powerbi.py` from the same stores, and a Power BI project whose
+model and five report pages are stored as text: the measures in TMDL, the pages
+in JSON. [powerbi/README.md](../powerbi/README.md) carries the load steps, the
 relationships and the measures.
 
 One design decision runs through all of it. **Counts are exported beside every
@@ -110,9 +115,16 @@ the AUC measure returns blank rather than a number when more than one row is in
 scope, so a visual that asks for the average of two AUCs gets nothing instead of
 something plausible.
 
-No `.pbix` is committed. It is a binary no script here can rebuild, which would
-make it the one artefact in the repository that cannot be checked against its
-source.
+No `.pbix` is committed. A `.pbix` is a binary carrying a copy of the data,
+which would make it the one artefact here that cannot be checked against its
+source. The project format avoids that: it stores definitions as text and keeps
+the loaded data in a cache that is not committed.
+
+**It carries one limit that is recorded rather than fixed.** Each query holds an
+absolute path to this machine's copy of the CSVs, which is what Power BI writes
+on import, so another machine must repoint them before a refresh will work.
+That is the honest cost of the format, and this part of the project is closed
+rather than carried further.
 
 ## What a reader should leave with
 

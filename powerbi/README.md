@@ -1,7 +1,17 @@
 # The Power BI pack
 
-Eight flat tables holding the same figures as the rest of this project, for a
-reader who would rather work in their own tool than read `docs/index.html`.
+**This is not the project's output.** [docs/index.html](../docs/index.html) is,
+and it meets Phase 9's gate on its own: one page, nothing to install, rebuilt
+from the stores by a pipeline step so it cannot go stale. Everything in this
+folder is a second copy of figures that already exist, kept for a reader who
+would rather work in their own tool, and for what the model itself demonstrates
+about building one.
+
+It is finished and closed. The measures, their descriptions and the five report
+pages are what they will remain; the known limit below is recorded rather than
+fixed, deliberately.
+
+Eight flat tables holding the same figures as the rest of this project.
 
 They are written by `python src/export_powerbi.py` from `reports/`. **Nothing
 here is computed by the export and nothing should be computed in Power BI**
