@@ -292,6 +292,46 @@ def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
     return found, excused
 
 
+def check_download_doc() -> list[str]:
+    """Every input file the pipeline requires must appear in the download guide.
+
+    WHY THIS EXISTS
+
+    docs/GETTING-THE-DATA.md is the one document SKIP_DOCS exempts from the
+    figure check, for a good reason: its numbers describe the Kaggle download
+    rather than anything this project computes. Phase 11 found a defect living
+    in exactly that gap. `previous_application.csv` became required at Phase 6,
+    when src/features.py began building the in-house behaviour features from
+    it, and the extract command in the guide was never updated. A reader
+    following the documentation exactly would extract the wrong set of files,
+    run the pipeline, and have it stop on the one that was missing.
+
+    The exemption was right. Its consequence was not checked, and this is the
+    check. The file list in to_parquet.py is read from its source rather than
+    imported, so this costs no dependency, and every name in it has to appear
+    in the guide's extract command.
+    """
+    src = (ROOT / "src" / "to_parquet.py").read_text(encoding="utf-8")
+    m = re.search(r"^FILES\s*(?::[^=]+)?=\s*\[(.*?)\]", src, re.S | re.M)
+    if not m:
+        return ["could not find the FILES list in src/to_parquet.py"]
+    required = re.findall(r'"([^"]+)"', m.group(1))
+    if not required:
+        return ["the FILES list in src/to_parquet.py parsed as empty"]
+
+    doc = ROOT / "docs" / "GETTING-THE-DATA.md"
+    if not doc.exists():
+        return [doc.name + " is missing, so the download cannot be documented"]
+    extract = [l for l in doc.read_text(encoding="utf-8").splitlines()
+               if l.lstrip().startswith("tar -xf")]
+    if not extract:
+        return [doc.name + " has no `tar -xf` extract command to check"]
+    listed = " ".join(extract)
+    return [doc.name + " does not tell the reader to extract " + f
+            + ".csv, which src/to_parquet.py requires"
+            for f in required if f + ".csv" not in listed]
+
+
 def main() -> int:
     verbose = "--verbose" in sys.argv
 
@@ -331,8 +371,19 @@ def main() -> int:
     print(f"  {allowed:,} allowed by ALLOWED, each with a stated reason")
     print(f"  {excused:,} excused by an inline reconcile-allow marker")
 
+    doc_problems = check_download_doc()
+    if doc_problems:
+        print()
+        print(f"  {len(doc_problems)} problem(s) in the download guide, which")
+        print("  SKIP_DOCS exempts from the figure check, and which therefore")
+        print("  needs a check of its own:")
+        print()
+        for problem in doc_problems:
+            print(f"      {problem}")
+        return 1
+
     if not unmatched:
-        print(f"\n  nothing unaccounted for.")
+        print("  nothing unaccounted for, and the download guide lists every input the pipeline requires.")
         return 0
 
     print(f"\n  {len(unmatched)} UNMATCHED. Each is one of three things: a "

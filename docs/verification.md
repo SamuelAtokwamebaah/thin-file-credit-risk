@@ -24,9 +24,10 @@ The tally, at 22 November 2026:
 | a claim declared unverified, then verified | 1 |
 | restating the documents from the stores after a fix | 2 |
 | computing the same quantity in a second unit | 1 |
+| rebuilding from a clean clone | 2 |
 
-The ratio is the point. Thirteen of eighteen were found by checking rather than
-by anything failing, and the five that were not would each have been caught by a
+The ratio is the point. Fifteen of twenty were found by checking rather than by
+anything failing, and the five that were not would each have been caught by a
 check the project did not have at the time.
 
 > **The row above reading 2 for "something visibly breaking" read 1 until
@@ -471,6 +472,87 @@ the unit a figure is measured in is part of that question. Phase 5's calibration
 was good calibration. It was good calibration of counts, and the decision it
 feeds is denominated in currency. Computing the same quantity a second way, in
 the unit the decision actually uses, found what a correct check could not.
+
+## Caught by rebuilding from a clean clone
+
+Phase 11 is a fresh clone, the full pipeline from the raw Kaggle CSVs, and
+every published figure re-derived from it. It exists because this working tree
+has accumulated eleven weeks of state that a reader's will not have, and
+because every check above runs inside that state.
+
+It found two defects in the first four minutes, and neither could have been
+found any other way.
+
+### 19. The pipeline's first step had never once been run by the runner
+
+`python src/run_all.py` on a clean clone stops immediately:
+
+    ModuleNotFoundError: No module named 'artefacts'
+
+`src/run_all.py` launches each step as `python -I`, and **isolated mode leaves
+the script's own directory out of `sys.path`**. Every module in `src/` that
+imports a sibling carries a `sys.path.insert` line for exactly this reason.
+`to_parquet.py` imported `artefacts` without one.
+
+So the headline command in the README, the one a reader runs first, could not
+work on any machine but this one.
+
+**Why nobody noticed, which is the part worth keeping.** `run_all.py` has a
+`--accept-existing` flag, added so that a tree built before the runner existed
+would not have to rebuild 1.5 GB of parquet to earn its sentinels. It writes a
+sentinel for every artefact already on disk and says plainly that it is
+trusting the tree rather than checking it. The sentinel for this step reads:
+
+    "command": "<accepted: data/interim/application_train.parquet>"
+
+**The one step the runner never executed is the one that could not execute.**
+The convenience flag did not cause the defect; it hid it, by making the step
+look finished every time. A flag that marks work as done without doing it will
+eventually mark broken work as done.
+
+**What it would have cost.** Every reader. The repository's own instructions
+would have failed at the first command, and the project's claim to
+reproducibility rests on that command.
+
+**Fixed** in `src/to_parquet.py`, which now carries the same `sys.path.insert`
+as its siblings, with the reason beside it.
+
+### 20. The download guide omitted a file the pipeline requires
+
+`docs/GETTING-THE-DATA.md` tells a reader to extract three data files and a
+field dictionary. `src/to_parquet.py` requires four data files. The missing one
+is `previous_application.csv`, which at **405 MB** is the largest of them.
+
+It was correct when written. At Phase 1 the file genuinely was unused, and the
+guide said so twice: once in the extract command and once in a list of files
+that are "not used by default". Phase 6 then added `src/features.py`, which
+builds the in-house behaviour features from exactly that file, and
+`sql/06_in_house_history.sql` alongside it. The guide was never revisited.
+
+A reader following it exactly would extract four files, run the pipeline, and
+have it stop on the fifth.
+
+**Where it was hiding.** `src/reconcile.py` carries a `SKIP_DOCS` list, and
+this document is the only entry in it. The reason is sound: its numbers are
+file sizes and row counts of a Kaggle download, not figures this project
+computes, so checking them against `reports/` would report a mismatch on every
+line. **The exemption was right and its consequence was never considered.** The
+one document exempted from the automated check is the one that broke the build.
+
+**What it would have cost.** The same as entry 19, and less visibly, because
+the failure message names a missing file rather than a defect and a reader
+would reasonably assume they had downloaded the data wrong.
+
+**Fixed, and now checked.** The guide lists five files, the table explains what
+`previous_application.csv` is for, and the "not used by default" list no longer
+names it. `check_download_doc()` in `src/reconcile.py` reads the `FILES` list
+out of `to_parquet.py` and fails the run if any name in it is missing from the
+guide's extract command. It has been witnessed failing.
+
+**The lesson.** An exemption from a check is a decision to rely on a person,
+and it should be recorded as one. The honest form is not to remove the
+exemption, whose reason still stands, but to ask what the exemption now leaves
+unchecked and to check that instead.
 
 ---
 

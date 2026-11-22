@@ -23,7 +23,13 @@ import time
 
 import duckdb
 
-from artefacts import confirm
+# run_all.py launches every step with `python -I`, and isolated mode leaves the
+# script's own directory OUT of sys.path, so a bare `from artefacts import ...`
+# raises ModuleNotFoundError. Every other module here that imports a sibling
+# carries this line. This one did not, and the reason nobody noticed is in
+# entry 19 of docs/verification.md.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from artefacts import confirm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
