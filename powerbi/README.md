@@ -50,9 +50,17 @@ states no currency. They are not cedis.
 
 ## Loading it
 
-1. Power BI Desktop, **Home > Get data > Text/CSV**, and load all seven files.
-   Or **Get data > Folder** and point it at this directory, which picks up new
-   exports automatically.
+1. Power BI Desktop, **Home > Get data > Text/CSV**, once per file, seven times.
+   The folder path is the one this README sits in.
+
+   **Not File > Open.** That dialog opens `.pbix` and `.pbit` files only, so it
+   shows this folder as empty, which is correct and unhelpful.
+
+   **Not Get data > Folder** either, tempting as it looks. The Folder connector
+   offers to combine what it finds, and these seven tables have seven different
+   schemas: combining them appends rows that do not belong in the same table.
+   It is the right connector for many files of one shape and the wrong one
+   here.
 2. In **Transform data**, check that every `_m` and `_rate` column has come in
    as **Decimal Number** and every count as **Whole Number**. A rate read as
    text silently breaks every measure below.
