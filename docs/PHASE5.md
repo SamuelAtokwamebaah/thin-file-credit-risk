@@ -43,7 +43,9 @@ cumulative distributions.
 **Calibration** is level, and it is a different question. A model can rank
 perfectly and still be wrong about the numbers. Phase 7 computes expected loss
 as PD times LGD times EAD, so a PD that is right in order but wrong in level
-produces a loss figure that is simply wrong.
+produces a loss figure that is simply wrong. It can also be right in both and
+still produce one, which is [Phase 7](PHASE7.md)'s finding and not this
+phase's.
 
 **The challenger wins discrimination outright, and calibration only in part.**
 It is ahead on AUC, Gini, KS, Brier score and worst-band gap, and marginally
@@ -84,9 +86,16 @@ and it should be described as noise.
 One feature of it is not noise and does matter. **The riskiest band is the one
 that under-predicts most**, saying 25.02% where the truth is 25.85%. That is the
 largest error in the table and it falls exactly where the money is. In relative
-terms the top band understates risk by about 3%, so expected loss computed from
-these probabilities in Phase 7 will be low by roughly that much in the band that
-dominates the total.
+terms the top band understates risk by about 3%.
+
+An earlier version of this paragraph went on to predict that expected loss in
+Phase 7 would therefore be low by roughly that much in the band that dominates
+the total. [Phase 7](PHASE7.md) computed it: band 10's realised loss exceeds its
+expected loss by 8.2%, not 3%, and across the whole book the rate error visible
+in this table accounts for 5.1% of the money error against 89.3% for a
+mechanism no calibration table can express. The prediction was wrong, and it was
+wrong because a gap measured in percentage points is not a gap measured in
+money.
 
 ## Stability, and why this number proves very little
 

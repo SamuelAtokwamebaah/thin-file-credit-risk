@@ -199,6 +199,12 @@ the one whose treatment is in question. The headline harm is still in the
 refusals rather than in the probabilities, but the probabilities are no longer
 a clean bill of health.
 
+[Phase 7](PHASE7.md) priced it. The thin-file book is under-priced by 8.32%
+against the thick-file book's 5.74%, so the gap does reach the money, and about
+a quarter of the thin-file shortfall is this calibration error rather than the
+exposure effect that dominates elsewhere. The ratio it produces is 1.45x, not
+the 4.38x these percentage points on their own imply.
+
 ## The limit that cannot be worked around
 
 **This dataset contains only applicants who were approved.**

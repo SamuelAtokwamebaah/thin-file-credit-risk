@@ -31,6 +31,7 @@
       "thick_auc_lift": 0.014088962351373358,
       "thin_fpr_move_pp": 0.6086735987826525
     },
+    "calibration_gap_ratio_thin_over_thick": 4.377711986364525,
     "remedies_to_close_gap_at_plus_rate": 14.320597719534094
   },
   "THIN_FILE_SECONDARY": {
@@ -52,6 +53,7 @@
       "thick_auc_lift": 0.01078922757743439,
       "thin_fpr_move_pp": -0.1760228353948623
     },
+    "calibration_gap_ratio_thin_over_thick": 1.1631200472527834,
     "remedies_to_close_gap_at_plus_rate": 21.498172415366856
   },
   "bands": {

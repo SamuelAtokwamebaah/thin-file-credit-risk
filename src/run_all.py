@@ -64,6 +64,8 @@ STEPS: list[tuple[str, str, list[str], list[str], str]] = [
      "discrimination, calibration and stability for both models"),
     ("inclusion", "inclusion.py",  [],            ["scorecard", "noext", "plus", "challenger"],
      "Phase 6: who the models refuse, by cohort, with bootstrap intervals"),
+    ("business",  "business.py",   [],            ["scorecard", "challenger"],
+     "Phase 7: expected against realised loss, and what each cutoff trades"),
     ("derived",   "figures.py",    ["--write"],   ["evaluate", "inclusion"],
      "every difference the documents quote, written down instead of subtracted"),
 ]

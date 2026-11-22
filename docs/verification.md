@@ -23,8 +23,9 @@ The tally, at 22 November 2026:
 | something visibly breaking | 2 |
 | a claim declared unverified, then verified | 1 |
 | restating the documents from the stores after a fix | 2 |
+| computing the same quantity in a second unit | 1 |
 
-The ratio is the point. Eleven of sixteen were found by checking rather than by
+The ratio is the point. Twelve of seventeen were found by checking rather than by
 anything failing, and the five that were not would each have been caught by a
 check the project did not have at the time.
 
@@ -393,6 +394,48 @@ rather than record it. The pinned row order already makes the outcome
 reproducible. This entry is the record that it is reproducible rather than
 robust, and `src/figures.py` prints the selection funnel so the composition is
 read from the stores rather than remembered.
+
+---
+
+## Caught by computing the same quantity in a second unit
+
+### 17. A calibration table in percentage points could not see the money
+
+`docs/PHASE5.md` reported the scorecard as well calibrated and was right to. Its
+mean absolute band gap is 0.26pp and nothing in its range is out by more than
+0.83pp. On the strength of that it predicted what Phase 7 would find: the
+riskiest band understates risk by about 3% in relative terms, so expected loss
+would come out low by roughly that much where the money is concentrated.
+
+Phase 7 computed it in currency instead of in percentage points. The whole book
+is under-priced by **6.2%**, 1,176.4m expected against 1,248.9m realised, which
+is outside a bootstrap interval on the realised figure and so is not sampling
+noise. Band 10 is out by 8.2%, not 3%. Every one of the ten bands under-prices,
+including the six whose predicted rate is too **high**.
+
+The cause is a mechanism a calibration table has no way to express. Expected loss
+multiplies each applicant's PD by that applicant's own exposure, so it is
+sensitive to which borrowers inside a band default, not only how many.
+`src/business.py` splits the shortfall three ways: the rate being wrong, which is
+all a calibration table measures, is **5.1%** of it, and the defaulters inside a
+band carrying larger loans is **89.3%**.
+
+Across the whole book the defaulters borrowed less than the non-defaulters, a
+ratio of 0.9298, which is the association the scorecard already holds through
+`AMT_GOODS_PRICE`. Inside a score band the relationship reverses, in 9 of the 10
+bands. Both are true, and only the second one costs money.
+
+**What it would have cost.** A loss forecast 6.2% light, published with a
+calibration table that appeared to vouch for it. Nothing in `reports/`
+contradicted it, because until Phase 7 ran nothing in `reports/` was denominated
+in money. `src/reconcile.py` could not have found this: the predicted figure and
+the table it rested on were both correct.
+
+**The lesson.** A metric that passes is evidence about the question it asks, and
+the unit a figure is measured in is part of that question. Phase 5's calibration
+was good calibration. It was good calibration of counts, and the decision it
+feeds is denominated in currency. Computing the same quantity a second way, in
+the unit the decision actually uses, found what a correct check could not.
 
 ---
 

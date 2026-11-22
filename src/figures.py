@@ -75,6 +75,11 @@ def pp(x: float, dp: int = 2) -> str:
     return f"{x:+.{dp}f}pp"
 
 
+def money(x: float, dp: int = 1) -> str:
+    """Millions of currency units, which is the only unit Phase 7 prints."""
+    return f"{x:,.{dp}f}"
+
+
 def verdict(gap: dict) -> str:
     return "**real**" if gap["excludes_zero"] else "*not demonstrated*"
 
@@ -507,6 +512,177 @@ def audit_claims() -> str:
 # on is written to its own store, and `src/reconcile.py` checks the documents
 # against that store like any other.
 
+# --------------------------------------------------------------------------
+# Phase 7, the money
+# --------------------------------------------------------------------------
+
+def phase7_book() -> str:
+    """The test book: what the model expected to lose and what it lost."""
+    b = _json("business_metrics.json")["book"]
+    out = [["", "millions", "% of exposure"]]
+    out.append(["exposure written (EAD proxy, an assumption)", money(b["ead_m"]), ""])
+    out.append(["**expected loss**, PD x LGD x EAD",
+                f"**{money(b['expected_loss_m'])}**",
+                pct(b["expected_loss_rate"], 2)])
+    out.append(["**realised loss**, LGD x EAD of the actual defaulters",
+                f"**{money(b['realised_loss_m'])}**",
+                pct(b["realised_loss_rate"], 2)])
+    out.append([f"95% interval on realised loss, {_json('business_metrics.json')['assumptions']['bootstrap_reps']:,} resamples",
+                f"{money(b['realised_loss_ci_low_m'])} to {money(b['realised_loss_ci_high_m'])}",
+                ""])
+    out.append(["**shortfall**, realised minus expected",
+                f"**{b['shortfall_m']:+,.1f}**",
+                f"{b['shortfall_pct_of_expected']:+.1f}% of expected"])
+    return table(out, ["---", "---:", "---:"])
+
+
+def phase7_lgd_sensitivity() -> str:
+    """LGD is an assumption, so the loss figure moves with it."""
+    rows = _json("business_metrics.json")["lgd_sensitivity"]
+    out = [["LGD (assumed)", "expected loss", "realised loss", "expected as % of exposure"]]
+    for r in rows:
+        label = pct(r["lgd"], 0)
+        if r["lgd"] == 0.45:
+            label = f"**{label}**, the Basel foundation-IRB value used throughout"
+        out.append([label, money(r["expected_loss_m"]), money(r["realised_loss_m"]),
+                    pct(r["expected_loss_rate"], 2)])
+    return table(out, ["---", "---:", "---:", "---:"])
+
+
+def phase7_cutoffs() -> str:
+    """Every decline rate, and what it trades. Money in millions."""
+    rows = _json("business_metrics.json")["cutoffs"]
+    policy = _json("business_metrics.json")["assumptions"]["policy_decline_rate"]
+    out = [["decline rate", "cutoff PD", "good refused", "defaulters caught",
+            "realised loss avoided", "good lending turned away",
+            "lending forgone per unit avoided"]]
+    for r in rows:
+        rate = pct(r["decline_rate"], 0)
+        if r["decline_rate"] == policy:
+            rate = f"**{rate}**"
+        out.append([
+            rate,
+            "none" if r["cutoff_pd"] is None else pct(r["cutoff_pd"], 2),
+            pct(r["false_positive_rate"]),
+            pct(r["true_positive_rate"]),
+            money(r["realised_loss_avoided_m"]),
+            money(r["good_lending_turned_away_m"]),
+            "n/a" if r["good_lending_per_unit_avoided"] is None
+            else f"{r['good_lending_per_unit_avoided']:.2f}",
+        ])
+    return table(out, ["---"] + ["---:"] * 6)
+
+
+def _cohort_money(flag: str) -> str:
+    b = _json("business_metrics.json")[flag]
+    out = [["", "applicants", "exposure", "expected loss", "realised loss",
+            "shortfall", "loss avoided", "lending forgone", "ratio"]]
+    for side in ("thin", "thick"):
+        s = b[side]
+        a = s["at_policy"]
+        out.append([
+            side,
+            f"{s['n']:,}",
+            money(s["ead_m"]),
+            money(s["expected_loss_m"]),
+            money(s["realised_loss_m"]),
+            f"{s['shortfall_m']:+,.1f} ({s['shortfall_pct_of_expected']:+.2f}%)",
+            money(a["realised_loss_avoided_m"]),
+            money(a["good_lending_turned_away_m"]),
+            f"**{a['good_lending_per_unit_avoided']:.2f}**",
+        ])
+    return table(out, ["---"] + ["---:"] * 8)
+
+
+def phase7_cohorts() -> str:
+    """The money, split by the primary thin-file definition."""
+    return _cohort_money(PRIMARY)
+
+
+def phase7_cohorts_secondary() -> str:
+    """The same, on the secondary definition."""
+    return _cohort_money(SECONDARY)
+
+
+def phase7_decomposition() -> str:
+    """The shortfall split three ways, only one of which Phase 5 can see."""
+    d = _json("business_metrics.json")["decomposition"]["total"]
+    out = [["", "millions", "share of the shortfall"]]
+    out.append(["predicted risk leaning against loan size inside the band",
+                f"{d['pd_size_tilt_m']:+,.1f}",
+                pct(d["pd_size_tilt_share_pct"] / 100)])
+    out.append(["the rate being wrong, which is Phase 5's calibration gap",
+                f"{d['rate_error_m']:+,.1f}",
+                pct(d["rate_error_share_pct"] / 100)])
+    out.append(["**the defaulters being the bigger loans**",
+                f"**{d['default_size_m']:+,.1f}**",
+                f"**{pct(d['default_size_share_pct'] / 100)}**"])
+    out.append(["total shortfall", f"{d['shortfall_m']:+,.1f}", pct(1.0, 0)])
+    return table(out, ["---", "---:", "---:"])
+
+
+def phase7_exposure_of_defaulters() -> str:
+    """Mean exposure of the applicants who defaulted against those who did not."""
+    e = _json("business_metrics.json")["exposure_of_defaulters"]
+    out = [["", "defaulted", "did not", "ratio"]]
+    out.append(["**the whole book**",
+                f"{e['mean_ead_default']:,.0f}",
+                f"{e['mean_ead_good']:,.0f}",
+                f"**{e['ratio_whole_book']:.4f}**"])
+    for r in e["by_band"]:
+        label = f"band {r['band']}"
+        if r["band"] == 1:
+            label += " (safest)"
+        elif r["band"] == len(e["by_band"]):
+            label += " (riskiest)"
+        out.append([label, f"{r['mean_ead_default']:,.0f}",
+                    f"{r['mean_ead_good']:,.0f}", f"{r['ratio']:.4f}"])
+    return table(out, ["---", "---:", "---:", "---:"])
+
+
+def phase7_band_losses() -> str:
+    """Expected against realised loss inside each score band."""
+    rows = _json("business_metrics.json")["band_losses"]
+    out = [["band", "exposure", "predicted", "actual", "expected loss",
+            "realised loss", "shortfall"]]
+    for r in rows:
+        label = str(r["band"])
+        if r["band"] == 1:
+            label += " (safest)"
+        elif r["band"] == len(rows):
+            label += " (riskiest)"
+        out.append([
+            label, money(r["ead_m"]), pct(r["predicted"], 2), pct(r["actual"], 2),
+            money(r["expected_loss_m"]), money(r["realised_loss_m"]),
+            f"{r['shortfall_m']:+,.1f} ({r['shortfall_pct_of_expected']:+.1f}%)",
+        ])
+    return table(out, ["---"] + ["---:"] * 6)
+
+
+def phase7_explainability() -> str:
+    """What the readable model costs at the same decline rate, in money."""
+    b = _json("business_metrics.json")
+    sc, ch = b["policy"], b["challenger_at_policy"]
+    out = [["at the same decline rate", "scorecard", "challenger", "difference"]]
+    rows = [
+        ("defaulters refused", "bad_refused_n", "{:,}"),
+        ("good borrowers refused", "good_refused_n", "{:,}"),
+        ("realised loss avoided", "realised_loss_avoided_m", "money"),
+        ("good lending turned away", "good_lending_turned_away_m", "money"),
+        ("lending forgone per unit avoided", "good_lending_per_unit_avoided", "{:.2f}"),
+    ]
+    for label, key, fmt in rows:
+        a, c = sc[key], ch[key]
+        if fmt == "money":
+            cells = [money(a), money(c), f"{c - a:+,.1f}"]
+        elif fmt == "{:,}":
+            cells = [f"{a:,}", f"{c:,}", f"{c - a:+,}"]
+        else:
+            cells = [f"{a:.2f}", f"{c:.2f}", f"{c - a:+.2f}"]
+        out.append([label, *cells])
+    return table(out, ["---", "---:", "---:", "---:"])
+
+
 def derived() -> dict:
     """Every quantity the documents derive from two or more stored values."""
     sc = _json("scorecard_metrics.json")
@@ -547,6 +723,14 @@ def derived() -> dict:
             }
         # how many remedies of the mildest kind would close the gap, which is
         # a rhetorical figure in PHASE6.md and so is computed rather than guessed
+        # the ratio of the two cohorts' calibration gaps, which docs/PHASE7.md
+        # sets against the ratio of their money shortfalls. A derived figure
+        # the documents quote has to be stored, or it gets divided by hand off
+        # whatever is printed on the page.
+        block["calibration_gap_ratio_thin_over_thick"] = (
+            base["thin"]["mean_abs_calibration_gap_pp"]
+            / base["thick"]["mean_abs_calibration_gap_pp"]
+        )
         move = block[PLUS]["gap_move"]
         block["remedies_to_close_gap_at_plus_rate"] = (
             abs(base["auc_gap"]["gap"] / move) if move else None

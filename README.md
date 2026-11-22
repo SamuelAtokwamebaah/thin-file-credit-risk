@@ -3,10 +3,14 @@
 **Among borrowers a lender approved, does a credit model systematically misjudge
 those with thin credit files, and what does it honestly miss?**
 
-> **Status: Phase 1 of 11. Scaffold only.** No data has been downloaded, no model
-> has been fitted, and this repository contains no finding of any kind. The
-> question above is a question, not a result. [PHASES.md](PHASES.md) sets out what
-> each phase produces and what has to be true before the next one starts.
+> **Status: Phase 7 of 11 complete.** The data is downloaded, a readable
+> scorecard and a gradient-boosting challenger are both fitted, and the findings
+> so far are written up one phase per document in [docs/](docs/).
+> [PHASES.md](PHASES.md) sets out what each phase produces and what has to be
+> true before the next one starts. Every figure in those documents is checked
+> against the files the code actually wrote by `python src/reconcile.py`, and
+> [docs/verification.md](docs/verification.md) is the running record of what has
+> gone wrong in here and what caught it.
 
 ---
 

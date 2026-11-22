@@ -155,6 +155,15 @@ enough to be noise, and `REGION_POPULATION_RELATIVE` at +0.0004 is barely
 distinguishable from zero: it is dropped because the rule is "every weight
 negative", not because that weight means anything.
 
+**One of those five was not noise, and it took until Phase 7 to see it.**
+`AMT_CREDIT` at +0.1253 is small as a coefficient and small in AUC. In money it
+is not: [Phase 7](PHASE7.md) finds this book under-priced by 6.2%, and
+`AMT_CREDIT` is the only one of these six that measures exposure, and the only
+variable in the set whose conditional relationship ran in the direction of that
+error. Dropping it remains correct for the reason given
+above. What changed is that the cost of the rule is now stated in two units
+rather than one.
+
 ---
 
 ## Decision for you
@@ -168,7 +177,8 @@ dropping `FLAG_NOT_EMPLOYED`, `DAYS_BIRTH`, `REG_CITY_NOT_WORK_CITY`,
 The cost was 0.0011 of test AUC, from 0.7453 to 0.7442. That is the expected
 result rather than a lucky one: a variable whose weight flips is by definition
 one whose information another variable already carries, so removing it takes
-little with it. Both figures and the difference are stored under
+little *discrimination* with it. Phase 7 is where the rest of the sentence gets
+written: little discrimination is not the same as little money. Both figures and the difference are stored under
 `test_auc_before_sign_drop` and `sign_discipline_auc_cost` in
 `reports/scorecard_metrics.json`, so the cost is read rather than subtracted.
 The figures in the table above are the corrected model.
