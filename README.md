@@ -148,8 +148,16 @@ and every number out of `reports/*.json` and `reports/*.csv`, and reports any
 figure in the prose that no generated file can account for. A number that is
 legitimately not a model output, a seed or a statute number or a figure cited
 from elsewhere, goes in an explicit allow-list with the reason it is there. That
-list is the honest part of the tool: it is the only place the check can be made
-to pass by assertion rather than by evidence, so every entry has to say why.
+list is the honest part of the tool: every entry has to say why.
+
+**It is also weaker than that paragraph used to claim.** An earlier version of
+this section called the allow-list the only place the check could pass by
+assertion rather than by evidence. It is not. A small integer can reconcile
+against a stored value it has nothing to do with, because every stored value is
+offered to the index at several precisions and multiplied by 100, which makes
+the index dense enough for digits to collide. Entry 22 of the ledger has the
+evidence, and the two checks added in response. Read `confirmed` as strong
+evidence for a long decimal and weak evidence for a count.
 
 `src/figures.py` is the other half. Every results table in `docs/` is generated
 by a function that reads `reports/` and prints markdown, because tables typed by
@@ -158,9 +166,9 @@ be stale when a defect was fixed upstream.
 
 ## What went wrong in here
 
-[docs/verification.md](docs/verification.md) is the running ledger: **twenty-one
-entries**, what each would have cost, and the thing that found it. **Sixteen of
-the twenty-one were found by a check rather than by anything breaking**, and the
+[docs/verification.md](docs/verification.md) is the running ledger: **twenty-two
+entries**, what each would have cost, and the thing that found it. **Seventeen of
+the twenty-two were found by a check rather than by anything breaking**, and the
 five that were not would each have been caught by a check the project did not
 have at the time.
 

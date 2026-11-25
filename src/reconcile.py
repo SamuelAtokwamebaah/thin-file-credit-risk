@@ -99,7 +99,6 @@ ALLOWED: dict[str, str] = {
     "7": "phase, section, table and footnote numbering",
     "8": "phase, section, table and footnote numbering",
     "9": "phase, section, table and footnote numbering",
-    "11": "phase numbering: Phase 11 is the clean-clone rebuild",
     "0": "zero bureau records, the primary cohort definition",
     "100": "a percentage written in full",
     # thresholds and illustrations in the prose, not results
@@ -148,6 +147,113 @@ INLINE_ALLOW = re.compile(r"<!--\s*reconcile-allow:\s*(.+?)\s*-->")
 # it swallow whatever follows.
 BLOCK_BEGIN = re.compile(r"<!--\s*reconcile-allow-begin:\s*(.+?)\s*-->")
 BLOCK_END = re.compile(r"<!--\s*reconcile-allow-end\s*-->")
+
+# A cross-reference is not a measurement. "Phase 11", "entry 21" and "entries 19
+# and 20" point at parts of this repository; they measure nothing. Counting them
+# as figures put them in front of the index, where a small integer finds a
+# partner by coincidence of digits rather than by provenance. The 15 steps of
+# the pipeline reconciled against a refusal rate, the 20 compared files against
+# an EXT_SOURCE missingness percentage. Entry 22 of docs/verification.md has the
+# evidence. Stripping references first does not fix that fault, it removes the
+# largest class of figures that was exposed to it.
+REFERENCE = re.compile(
+    r"\b(?:phases?|entr(?:y|ies)|sections?)\s+"
+    r"\d+(?:\s*(?:,|and|to|through)\s*\d+)*",
+    re.IGNORECASE,
+)
+
+
+def strip_references(line: str) -> tuple[str, int]:
+    """Remove cross-references, and say how many numbers went with them."""
+    out, last, removed = [], 0, 0
+    for m in REFERENCE.finditer(line):
+        removed += len(NUMBER.findall(m.group(0)))
+        out.append(line[last:m.start()])
+        out.append(" ")
+        last = m.end()
+    out.append(line[last:])
+    return "".join(out), removed
+
+
+# The ledger's own size is reported in words, in two documents, and words are
+# the one kind of figure this tool is structurally unable to read. That is not
+# hypothetical: README.md said "eighteen entries, thirteen of the eighteen" for
+# three entries' worth of drift while every numeral in the file reconciled, and
+# nothing here could see it. Entry 22 again.
+WORD_NUMBERS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve "
+    "thirteen fourteen fifteen sixteen seventeen eighteen nineteen "
+    "twenty".split())}
+WORD_NUMBERS.update({
+    f"{tens}-{unit}": base + value
+    for tens, base in (("twenty", 20), ("thirty", 30), ("forty", 40))
+    for unit, value in (("one", 1), ("two", 2), ("three", 3), ("four", 4),
+                        ("five", 5), ("six", 6), ("seven", 7), ("eight", 8),
+                        ("nine", 9))
+})
+WORD_NUMBERS.update({"thirty": 30, "forty": 40})
+
+# Anchored on the word "ledger". "two entries sat under that heading" is
+# ordinary English, not a statement of how big the ledger is, and an
+# unanchored pattern reported that sentence as a mismatch.
+LEDGER_TOTAL = re.compile(r"ledger[:,]?\s+([a-z][a-z-]*)\s+entries\b",
+                          re.IGNORECASE)
+LEDGER_RATIO = re.compile(
+    r"\b([a-z][a-z-]*)\s+of\s+(?:the\s+)?([a-z][a-z-]*)\s+were\s+found\s+by\b",
+    re.IGNORECASE,
+)
+
+
+def check_ledger_words() -> list[str]:
+    """The counts that describe the ledger, written as words, against the ledger.
+
+    This does not parse English. It reads the two sentences that state the
+    ledger's size, converts their words to integers, and compares them with the
+    number of `### n.` entry headings in docs/verification.md. The numerator is
+    not derived from anything, because which categories count as "a check" is a
+    judgment the ledger makes and this tool should not re-make; it is only
+    required to agree with itself across the two documents.
+    """
+    ledger = ROOT / "docs" / "verification.md"
+    readme = ROOT / "README.md"
+    if not ledger.exists():
+        return ["docs/verification.md is missing, so its counts cannot be checked"]
+
+    entries = len(re.findall(r"^###\s+\d+\.", ledger.read_text(encoding="utf-8"), re.M))
+    if not entries:
+        return ["no `### n.` entry headings found in docs/verification.md"]
+
+    problems: list[str] = []
+    numerators: dict[str, int] = {}
+    for path in (ledger, readme):
+        if not path.exists():
+            continue
+        flat = " ".join(path.read_text(encoding="utf-8").replace("*", " ").split())
+        for word in LEDGER_TOTAL.findall(flat):
+            n = WORD_NUMBERS.get(word.lower())
+            if n is not None and n != entries:
+                problems.append(
+                    f"{path.name} says '{word} entries'; docs/verification.md "
+                    f"has {entries}")
+        for num_word, den_word in LEDGER_RATIO.findall(flat):
+            num = WORD_NUMBERS.get(num_word.lower())
+            den = WORD_NUMBERS.get(den_word.lower())
+            if den is not None and den != entries:
+                problems.append(
+                    f"{path.name} says '{num_word} of {den_word} were found "
+                    f"by ...'; docs/verification.md has {entries} entries")
+            if num is not None and den is not None and num > den:
+                problems.append(
+                    f"{path.name} says '{num_word} of {den_word}', which is "
+                    f"more than all of them")
+            if num is not None:
+                numerators[path.name] = num
+
+    if len(set(numerators.values())) > 1:
+        detail = ", ".join(f"{k} says {v}" for k, v in sorted(numerators.items()))
+        problems.append(f"the two documents disagree on how many were found by a check: {detail}")
+    return problems
+
 
 # Documents whose numbers describe something other than a result. Each needs a
 # reason, for the same purpose ALLOWED serves.
@@ -244,14 +350,15 @@ def renderings(v: float) -> set[str]:
     return out
 
 
-def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
+def tokens(text: str) -> tuple[list[tuple[int, str]], int, int]:
     """Numbers in the prose, with line numbers, skipping code fences.
 
-    Returns the numbers to check and a count of those excused by an inline
-    marker, so the summary can report how often the escape hatch was used.
+    Returns the numbers to check, a count of those excused by an inline
+    marker, so the summary can report how often the escape hatch was used,
+    and a count of those dropped as cross-references rather than figures.
     """
     found: list[tuple[int, str]] = []
-    excused = 0
+    excused = references = 0
     fenced = False
     block_open_at = 0
     for n, line in enumerate(text.splitlines(), 1):
@@ -278,6 +385,9 @@ def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
         # a markdown link target or an inline code span is not prose
         line = re.sub(r"`[^`]*`", " ", line)
         line = re.sub(r"\]\([^)]*\)", "] ", line)
+        # "Phase 11" and "entry 21" are pointers, not measurements
+        line, n_refs = strip_references(line)
+        references += n_refs
         hits = NUMBER.findall(line)
         if block_open_at or INLINE_ALLOW.search(line):
             excused += len(hits)
@@ -289,7 +399,7 @@ def tokens(text: str) -> tuple[list[tuple[int, str]], int]:
             f"reconcile-allow-begin at line {block_open_at} is never closed, "
             f"so it would excuse every figure after it."
         )
-    return found, excused
+    return found, excused, references
 
 
 def check_download_doc() -> list[str]:
@@ -346,15 +456,16 @@ def main() -> int:
           f"{len(list(REPORTS.glob('*.csv')))} csv stores")
     print(f"  checking {len(DOCS)} documents\n")
 
-    confirmed = allowed = excused = 0
+    confirmed = allowed = excused = references = 0
     unmatched: list[tuple[Path, int, str]] = []
 
     for doc in DOCS:
         if doc.name in SKIP_DOCS:
             print(f"  skipping {doc.name}: {SKIP_DOCS[doc.name]}")
             continue
-        found, n_excused = tokens(doc.read_text(encoding="utf-8"))
+        found, n_excused, n_refs = tokens(doc.read_text(encoding="utf-8"))
         excused += n_excused
+        references += n_refs
         for line, tok in found:
             flat = tok.replace(",", "")
             if tok in index or flat in index:
@@ -370,6 +481,18 @@ def main() -> int:
     print(f"\n  {confirmed:,} confirmed against a stored value")
     print(f"  {allowed:,} allowed by ALLOWED, each with a stated reason")
     print(f"  {excused:,} excused by an inline reconcile-allow marker")
+    print(f"  {references:,} read as cross-references rather than figures")
+
+    word_problems = check_ledger_words()
+    if word_problems:
+        print()
+        print(f"  {len(word_problems)} problem(s) in the counts that describe")
+        print("  the ledger. They are written as words, which the figure check")
+        print("  above cannot read, so they need a check of their own:")
+        print()
+        for problem in word_problems:
+            print(f"      {problem}")
+        return 1
 
     doc_problems = check_download_doc()
     if doc_problems:
@@ -383,7 +506,9 @@ def main() -> int:
         return 1
 
     if not unmatched:
-        print("  nothing unaccounted for, and the download guide lists every input the pipeline requires.")
+        print("  nothing unaccounted for, the download guide lists every "
+              "input the pipeline requires,")
+        print("  and the ledger counts written as words agree with the ledger.")
         return 0
 
     print(f"\n  {len(unmatched)} UNMATCHED. Each is one of three things: a "

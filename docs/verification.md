@@ -13,7 +13,7 @@ of us, so any claim of the form "the AI got this wrong" would be unverifiable
 in most of these entries. What is recoverable in every case is the mechanism
 that surfaced the fault, and that turns out to be the more useful finding.
 
-The tally, at 22 November 2026:
+The tally, at 25 November 2026:
 
 | caught by | entries |
 |---|---:|
@@ -25,8 +25,9 @@ The tally, at 22 November 2026:
 | restating the documents from the stores after a fix | 2 |
 | computing the same quantity in a second unit | 1 |
 | rebuilding from a clean clone | 3 |
+| asking what a passing check had proved | 1 |
 
-The ratio is the point. Sixteen of twenty-one were found by checking rather
+The ratio is the point. Seventeen of twenty-two were found by checking rather
 than by anything failing, and the five that were not would each have been caught
 by a check the project did not have at the time.
 
@@ -597,6 +598,67 @@ because both sides moved together.
 
 A fix applied at the site of a defect is not the same as a fix applied to its
 class, and the difference is invisible until something re-runs from nothing.
+
+
+## Caught by asking what a passing check had proved
+
+### 22. The reconciliation confirmed figures it had no business confirming
+
+Writing [PHASE11.md](PHASE11.md) put a document full of new numbers in front of
+`src/reconcile.py`. Every one of them came back CONFIRMED on the first run, and
+every one of those confirmations was wrong. `--verbose` names what each matched:
+
+| the figure in the document | what it was reconciled against |
+|---|---|
+| 15 pipeline steps | a refusal rate in the cutoff table |
+| 20 stored files compared | an EXT_SOURCE_2 missingness percentage |
+| 18 that reproduced | a `pct_of_book` in the quality audit |
+| 1,458 figures confirmed in the clone | a feature-importance share |
+| 39 allowed | a band-level rate error in millions |
+| 72 marker-excused | a band-level expected loss in millions |
+
+**The mechanism.** `renderings()` offers every stored value at seven precisions
+and also multiplies it by 100, because a rate stored as 0.0371 is written as
+3.71% in a sentence and both have to reconcile to the same store. The cost of
+that generosity is an index dense enough that a small integer finds a partner by
+coincidence of digits rather than by provenance. A stored 14.58 renders `1458`.
+A stored 0.39 renders `39`. The tool was not matching a figure to its source. It
+was confirming that a digit string existed somewhere in `reports/`.
+
+**The second fault, which is the same fault inverted.** `NUMBER` reads numerals.
+`README.md` described the ledger as **eighteen entries, thirteen of the
+eighteen**, and went on saying it for three entries' worth of drift while every
+numeral in the file reconciled cleanly. The one section of the README that is
+about figures having been checked contained the only two figures in it that the
+checker was structurally unable to read.
+
+**What it would have cost.** The second fault had already cost it: a wrong count
+on the front page of the document a reader meets first, in the paragraph
+claiming the project checks itself. The first is worse and had cost nothing yet.
+It means `confirmed` was weak evidence for any integer small enough to collide,
+and a tool that confirms a wrong figure as readily as a right one is not a check,
+it is a formality. Every count in this ledger and every phase number in every
+document had been passing that way.
+
+**Fixed, in the part that is mechanisable.** Cross-references are now read as
+cross-references: `REFERENCE` recognises `Phase 11`, `entry 21` and
+`entries 19 and 20`, and the run reports them separately. That is 167 numbers
+that are no longer offered to the index at all, which is the largest class that
+was exposed to the collision. And `check_ledger_words()` converts the
+spelled-out counts in this file and in the README to integers and compares them
+with the number of `### n.` headings here, so the drift that started this entry
+cannot repeat silently. Both have been witnessed failing.
+
+**Not fixed, and recorded as not fixed.** The collision itself is still there for
+any small integer that is a genuine measurement. Requiring a numeral to match at
+the full precision it was stored would end it, and would also reject the rounded
+prose that `renderings()` exists to accept, so it is a trade rather than a bug to
+swat. What has changed is that the behaviour is written down instead of assumed
+away.
+
+**The lesson.** A passing check tells you it found no mismatch. It does not tell
+you it looked. The difference is invisible from the exit code, and this project
+had been reading one as the other for eleven weeks.
 
 ---
 
