@@ -2,6 +2,8 @@ cff-version: 1.2.0
 title: "thin-file-credit-risk: does a credit model misjudge borrowers with little credit history?"
 message: "If you use this code or method, please cite it using the metadata below."
 type: software
+version: "1.0.0"
+date-released: "2026-12-07"
 authors:
   - family-names: Baah
     given-names: Samuel Ato Kwame
